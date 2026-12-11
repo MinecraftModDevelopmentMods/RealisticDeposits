@@ -1,4 +1,15 @@
 """Check exact packaged emerald generation and ordinary-ore controls locally."""
+# Share immutable runtime dependencies; retain independent worlds/configuration.
+from pathlib import Path as _shared_runtime_Path
+import sys as _shared_runtime_sys
+_shared_runtime_root = next((p for p in _shared_runtime_Path(__file__).resolve().parents
+    if (p / '.agents/python/shared_runtime.py').is_file()), None)
+if _shared_runtime_root is None:
+    from shutil import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+else:
+    _shared_runtime_sys.path.insert(0, str(_shared_runtime_root / '.agents/python'))
+    from shared_runtime import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+
 
 import argparse
 import concurrent.futures
@@ -53,7 +64,7 @@ def run(java, root, phase, case):
     assert not list((root / "crash-reports").glob("*")), f"Crash report in {root}"
     full = root / "logs/fml-server-latest.log"
     if full.is_file():
-        shutil.copy2(full, root / f"{phase}.fml.log")
+        _shared_runtime_copy2(full, root / f"{phase}.fml.log")
         check_runtime_log(full.read_text(encoding="utf-8", errors="replace"))
     print(f"PASS {root.name}/{phase}", flush=True)
     return json.loads((root / f"emerald-{phase}.json").read_text())
@@ -288,7 +299,7 @@ def main():
         source = getattr(args, name)
         if source:
             target = inputs / (name + "-" + source.name if name.endswith("profile") else source.name)
-            shutil.copy2(source, target)
+            _shared_runtime_copy2(source, target)
             setattr(args, name, target)
     write_json(args.output / "artifacts.json", {p.name: digest(p) for p in inputs.iterdir()})
     results = {}

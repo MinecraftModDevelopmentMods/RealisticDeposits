@@ -9,6 +9,8 @@ plugins {
     id 'net.minecraftforge.gradle' version '7.0.34'
 }
 
+apply from: 'gradle/legacy-libraries.gradle'
+
 group = project.mod_group
 version = project.mod_version
 base.archivesName = 'RealisticDeposits'
@@ -46,11 +48,26 @@ if (oreSpawnCandidateMode) {
     if (!(candidateHash ==~ /[0-9A-F]{64}/)) {
         throw new GradleException('The local OreSpawn candidate needs its complete SHA-256')
     }
-    oreSpawnCoordinate = "zone.moddev.mc.orespawn.candidate:OreSpawn:${project.orespawn_version}"
+    oreSpawnCoordinate = "zone.moddev.mc.orespawn.candidate:OreSpawn:${candidateProperty('orespawnCandidateVersion') ?: project.orespawn_version}"
 }
 def mappedOreSpawn = renamer.dependency(oreSpawnCoordinate)
+def mineralogyRepository = candidateProperty('mineralogyCandidateRepository')
+def mineralogyHash = candidateProperty('mineralogyCandidateSha256').toUpperCase(Locale.ROOT)
+ext.mineralogyCandidateMode = !mineralogyRepository.isEmpty()
+def mineralogyCoordinate = "zone.moddev.mc.mineralogy.candidate:Mineralogy:${candidateProperty('mineralogyCandidateVersion') ?: '6.1.0.110021'}"
+if (mineralogyCandidateMode && !(mineralogyHash ==~ /[0-9A-F]{64}/))
+    throw new GradleException('The optional local Mineralogy runtime needs its complete SHA-256')
+
+def baseMetalsRepository = candidateProperty('baseMetalsCandidateRepository')
+def baseMetalsHash = candidateProperty('baseMetalsCandidateSha256').toUpperCase(Locale.ROOT)
+ext.baseMetalsCandidateMode = !baseMetalsRepository.isEmpty()
+def baseMetalsCoordinate = "zone.moddev.mc.basemetals.candidate:BaseMetals:${candidateProperty('baseMetalsCandidateVersion') ?: '2.6.2.110021'}"
+if (baseMetalsCandidateMode && !(baseMetalsHash ==~ /[0-9A-F]{64}/))
+    throw new GradleException('The optional local Base Metals runtime needs its complete SHA-256')
 
 configurations {
+    baseMetalsCandidate { canBeConsumed = false; transitive = false }
+    mineralogyCandidate { canBeConsumed = false; transitive = false }
     oreSpawnRelease {
         canBeConsumed = false
         transitive = false
@@ -74,6 +91,22 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.withType(Test).configureEach {
     useJUnitPlatform()
+}
+tasks.named('test', Test) {
+    useJUnitPlatform { excludeTags 'local-heavy' }
+}
+tasks.register('localQualificationTest', Test) {
+    group = 'verification'
+    description = 'Runs expensive deterministic qualification locally, never in hosted CI.'
+    dependsOn tasks.named('testClasses')
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'local-heavy' }
+    doFirst {
+        if (System.getenv('CI') || System.getenv('GITHUB_ACTIONS')) {
+            throw new GradleException('Heavy qualification must run locally')
+        }
+    }
 }
 
 tasks.withType(Javadoc).configureEach {
@@ -151,6 +184,18 @@ tasks.configureEach {
 }
 
 repositories {
+    if (baseMetalsCandidateMode) {
+        exclusiveContent {
+            forRepository { maven { name = 'LocalBaseMetalsCandidate'; url = uri(baseMetalsRepository) } }
+            filter { includeGroup 'zone.moddev.mc.basemetals.candidate' }
+        }
+    }
+    if (mineralogyCandidateMode) {
+        exclusiveContent {
+            forRepository { maven { name = 'LocalMineralogyCandidate'; url = uri(mineralogyRepository) } }
+            filter { includeGroup 'zone.moddev.mc.mineralogy.candidate' }
+        }
+    }
     if (oreSpawnCandidateMode) {
         exclusiveContent {
             forRepository { maven { name = 'LocalCoalCandidate'; url = uri(candidateRepository) } }
@@ -180,6 +225,14 @@ dependencies {
     compileOnly 'org.lwjgl.lwjgl:lwjgl_util:2.9.4-nightly-20150209'
     implementation mappedOreSpawn
     oreSpawnRelease oreSpawnCoordinate
+    if (mineralogyCandidateMode) {
+        runtimeOnly renamer.dependency(mineralogyCoordinate)
+        mineralogyCandidate mineralogyCoordinate
+    }
+    if (baseMetalsCandidateMode) {
+        runtimeOnly renamer.dependency(baseMetalsCoordinate)
+        baseMetalsCandidate baseMetalsCoordinate
+    }
 
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.2'
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.2'
@@ -243,6 +296,11 @@ tasks.register('configureEclipseBuildship') {
     }
 }
 
+// Packaged qualification is driven locally, not through extra Eclipse profiles.
+tasks.matching { it.name.startsWith('genEclipseRunTest') }.configureEach {
+    enabled = false
+}
+
 tasks.register('isolateEclipseProductionRuns') {
     group = 'ide'
     description = 'Normalizes Slime Launcher paths and marks ordinary Eclipse launches as production-only.'
@@ -250,25 +308,7 @@ tasks.register('isolateEclipseProductionRuns') {
     dependsOn tasks.named('configureEclipseBuildship')
     dependsOn prepareEclipseResources
     doLast {
-        [['runClient.launch', 'runMajorIronClient.launch', 'run-major-iron'],
-         ['runServer.launch', 'runMajorIronServer.launch', 'run-major-iron'],
-         ['runClient.launch', 'runAbandonedMinesClient.launch', 'run-abandoned-mines'],
-         ['runServer.launch', 'runAbandonedMinesServer.launch', 'run-abandoned-mines']].each { pair ->
-            File source = file(pair[0])
-            File target = file(pair[1])
-            if (!source.isFile()) {
-                throw new GradleException("ForgeGradle did not generate ${pair[0]}")
-            }
-            String contents = source.getText('UTF-8')
-            contents = contents.replaceAll(
-                    /(<stringAttribute key="org\.eclipse\.jdt\.launching\.WORKING_DIRECTORY" value=")[^"]*("\/>)/,
-                    '$1' + file(pair[2]).absolutePath.replace('\\', '\\\\') + '$2')
-            target.setText(contents.replace('\r\n', '\n'), 'UTF-8')
-        }
-        ['runClient.launch', 'runServer.launch',
-         'runMajorIronClient.launch', 'runMajorIronServer.launch',
-         'runAbandonedMinesClient.launch', 'runAbandonedMinesServer.launch',
-         'runTestClient.launch', 'runTestServer.launch'].each { name ->
+        ['runClient.launch', 'runServer.launch'].each { name ->
             File launch = file(name)
             if (!launch.isFile()) {
                 throw new GradleException("ForgeGradle did not generate ${name}")
@@ -302,10 +342,7 @@ tasks.register('isolateEclipseProductionRuns') {
             contents = contents.replace(programArguments[0][0],
                     programArguments[0][1] + arguments + programArguments[0][3])
 
-            if ((name == 'runClient.launch' || name == 'runServer.launch'
-                    || name == 'runMajorIronClient.launch' || name == 'runMajorIronServer.launch'
-                    || name == 'runAbandonedMinesClient.launch' || name == 'runAbandonedMinesServer.launch')
-                    && !contents.contains('org.eclipse.jdt.launching.ATTR_EXCLUDE_TEST_CODE')) {
+            if (!contents.contains('org.eclipse.jdt.launching.ATTR_EXCLUDE_TEST_CODE')) {
                 contents = contents.replace('</launchConfiguration>',
                         '  <booleanAttribute key="org.eclipse.jdt.launching.ATTR_EXCLUDE_TEST_CODE" value="true"/>\n'
                                 + '</launchConfiguration>')
@@ -330,9 +367,13 @@ tasks.register('verifyEclipseProductionClasspath') {
                 || metadata.contains('${version}')) {
             throw new GradleException('Eclipse metadata is not version-expanded')
         }
-        ['runClient.launch', 'runServer.launch',
-         'runMajorIronClient.launch', 'runMajorIronServer.launch',
-         'runAbandonedMinesClient.launch', 'runAbandonedMinesServer.launch'].each { name ->
+        def ordinaryLaunches = ['runClient.launch', 'runServer.launch']
+        def obsoleteLaunches = fileTree(projectDir) { include '*.launch' }.files
+                .findAll { !ordinaryLaunches.contains(it.name) }*.name.sort()
+        if (!obsoleteLaunches.isEmpty()) {
+            throw new GradleException("Obsolete Eclipse launches: ${obsoleteLaunches}. Keep only runClient and runServer.")
+        }
+        ordinaryLaunches.each { name ->
             String contents = file(name).getText('UTF-8').replace('\\', '/')
             ['src/test', 'bin/test', 'build/classes/java/test', 'junit-',
              'opentest4j-', 'junit-platform-'].each { forbidden ->
@@ -344,48 +385,16 @@ tasks.register('verifyEclipseProductionClasspath') {
                     || !contents.contains('PROJECT_ATTR" value="RealisticDeposits"')) {
                 throw new GradleException("${name} is not a production-only RealisticDeposits launch")
             }
-            if ((name == 'runServer.launch' || name == 'runMajorIronServer.launch'
-                    || name == 'runAbandonedMinesServer.launch')
+            if (name == 'runServer.launch'
                     && (!contents.contains(' -- nogui"') || contents.contains('--nogui'))) {
                 throw new GradleException('Forge 1.10 server launch must use bare nogui')
             }
-            if (name.startsWith('runMajorIron')
-                    && !contents.contains('run-major-iron')) {
-                throw new GradleException("${name} does not use the isolated major-iron directory")
-            }
-            if (name.startsWith('runAbandonedMines') && !contents.contains('run-abandoned-mines')) {
-                throw new GradleException("${name} does not use the isolated abandoned-mine directory")
-            }
-        }
-        ['runClient.launch', 'runServer.launch',
-         'runMajorIronClient.launch', 'runMajorIronServer.launch',
-         'runAbandonedMinesClient.launch', 'runAbandonedMinesServer.launch',
-         'runTestClient.launch', 'runTestServer.launch'].each { name ->
-            String contents = file(name).getText('UTF-8')
             ['cache', 'metadata', 'to-srg', 'to-obf'].each { flag ->
                 if (!contents.contains("--${flag} &quot;")) {
                     throw new GradleException("Eclipse launch does not quote its --${flag} path: ${name}")
                 }
             }
         }
-    }
-}
-
-tasks.register('prepareAbandonedMinesManual') {
-    group = 'verification'
-    description = 'Prepares a separate mine-testing configuration and Eclipse launches.'
-    dependsOn tasks.named('verifyEclipseProductionClasspath')
-    doLast {
-        File catalog = file('run-abandoned-mines/config/realisticdeposits/deposits/vanilla.json')
-        if (!catalog.exists()) {
-            def settings = new groovy.json.JsonSlurper().parse(
-                    file('src/main/resources/assets/realisticdeposits/defaults/vanilla.json'), 'UTF-8')
-            settings.deposits.each { it.abandoned_mine = [enabled: true, chance: 1.0] }
-            catalog.parentFile.mkdirs()
-            catalog.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(settings)) + '\n', 'UTF-8')
-        }
-        logger.lifecycle('Use runAbandonedMinesClient.launch. Existing manual settings and saves were not changed.')
-        logger.lifecycle('The walkthrough is tools/qualification/MINES_TESTING.md.')
     }
 }
 
@@ -450,11 +459,11 @@ tasks.register('verifyProjectIdentity') {
         }
         if (project.minecraft_version != '1.10.2'
                 || project.forge_version != '12.18.3.2511'
-                || project.orespawn_version != '4.1.6.110021'
-                || project.orespawn_version_range != '[4.1.6.110021,5.0.0)'
-                || (!oreSpawnCandidateMode && oreSpawnCoordinate != 'curse.maven:mmd-orespawn-245586:9518063')
+                || project.orespawn_version != '4.1.8.110021'
+                || project.orespawn_version_range != '[4.1.8.110021,5.0.0)'
+                || (!oreSpawnCandidateMode && oreSpawnCoordinate != 'curse.maven:mmd-orespawn-245586:10228751')
                 || project.orespawn_sha256
-                != '05DB7CBFAADC815D6A713DACDFB9F0647BCED49CCFC357FB2FF010E95BD1379F') {
+                != '09FADC5635633CA45B6C79E8EDB0B5857E72BA4A46CB34BBD802686CAC21B1D2') {
             throw new GradleException('Unexpected target or OreSpawn dependency identity')
         }
         if (project.mod_version.toString().contains('-')) {
@@ -495,6 +504,17 @@ tasks.register('verifyOreSpawnDependency') {
     description = 'Checks the published OreSpawn release and its development access rules.'
     doLast {
         File oreSpawnFile = configurations.oreSpawnRelease.singleFile
+        if (baseMetalsCandidateMode) {
+            String actualBaseMetals = java.security.MessageDigest.getInstance('SHA-256')
+                    .digest(configurations.baseMetalsCandidate.singleFile.bytes).encodeHex().toString().toUpperCase()
+            if (actualBaseMetals != baseMetalsHash) throw new GradleException('Local Base Metals checksum mismatch')
+        }
+        if (mineralogyCandidateMode) {
+            File mineralogyFile = configurations.mineralogyCandidate.singleFile
+            String actualMineralogy = java.security.MessageDigest.getInstance('SHA-256')
+                    .digest(mineralogyFile.bytes).encodeHex().toString().toUpperCase()
+            if (actualMineralogy != mineralogyHash) throw new GradleException('Local Mineralogy checksum mismatch')
+        }
         String actualHash = java.security.MessageDigest.getInstance('SHA-256')
                 .digest(oreSpawnFile.bytes).encodeHex().toString().toUpperCase()
         String expectedHash = oreSpawnCandidateMode ? candidateHash : project.orespawn_sha256
@@ -519,7 +539,8 @@ tasks.register('verifyOreSpawnDependency') {
             def manifest = new java.util.jar.Manifest(
                     archive.getInputStream(archive.getEntry('META-INF/MANIFEST.MF')))
             if (!metadata.any { it.modid == 'orespawn'
-                    && it.version == project.orespawn_version && it.mcversion == project.minecraft_version }
+                    && it.version == (oreSpawnCandidateMode ? (candidateProperty('orespawnCandidateVersion') ?: project.orespawn_version) : project.orespawn_version)
+                    && it.mcversion == project.minecraft_version }
                     || manifest.mainAttributes.getValue('OreSpawn-API-Version') != '1') {
                 throw new GradleException('OreSpawn has the wrong version, Minecraft target or API major')
             }
@@ -646,8 +667,3 @@ tasks.named('check') {
 }
 
 apply from: 'gradle/release.gradle'
-apply from: 'gradle/coal-manual.gradle'
-apply from: 'gradle/diamond-manual.gradle'
-apply from: 'gradle/gold-manual.gradle'
-apply from: 'gradle/lapis-manual.gradle'
-apply from: 'gradle/emerald-manual.gradle'

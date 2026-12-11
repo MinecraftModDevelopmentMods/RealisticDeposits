@@ -7,7 +7,7 @@
 
 Realistic Deposits makes finding ore a reason to explore, then build a proper
 mine. Rare iron districts, layered coalfields, diamond pipes, gold veins and
-lapis lenses and emerald pockets give you deposits worth returning to, with
+lapis lenses, emerald pockets and optional Base Metals copper deposits give you finds worth returning to, with
 old workings leading into some of them.
 Small pockets of diamond- and gold-bearing river gravel offer another way to prospect.
 It runs on [MMD OreSpawn](https://github.com/MinecraftModDevelopmentMods/OreSpawn).
@@ -16,11 +16,19 @@ The project starts with Minecraft 1.10.2 and is intended to follow the
 maintained OreSpawn branches across Forge and NeoForge.
 
 Version 0.7.0.110021 adjusts the balance for fresh Minecraft 1.10.2 worlds.
+Version 0.10 uses [Realistic Strata](docs/REALISTIC_STRATA.md) by default
+in new worlds with Mineralogy, unless a pack or player chooses another template.
 Coal, iron and lapis keep more ordinary ore between mines, diamond starter
 workings follow the pipe wall, and some lapis and emerald sites can retry a
 poor fit. Ordinary emerald generation is unchanged. Existing
 worlds keep their settings, generated chunks and saved mine layouts. Back up
 important worlds before updating.
+
+With Mineralogy 6.1 and OreSpawn 4.1.7 or newer, new worlds also
+have related intrusive bodies, alteration contacts, barren pipes and quartz
+fractures, plus shallow climate-dependent weathering. These are geological
+settings, not automatic ore rewards. Existing worlds do not acquire the new
+formations.
 
 ## Current features
 
@@ -51,19 +59,26 @@ important worlds before updating.
   natural schist in active Mineralogy strata, or natural vanilla stone
   variants otherwise.
   See [emerald deposits](docs/EMERALDS.md).
+- Intrusion-related copper stockworks and sediment-hosted copper horizons when
+  Base Metals is installed. Small finds and much larger mining targets replace
+  most ordinary scattered copper in fresh worlds; a quarter of the background
+  remains. In new worlds, copper follows ribbons or beds that can taper out
+  when the host rock changes. Existing worlds keep their saved copper layout,
+  including in unexplored terrain. Active Mineralogy strata require suitable enabled natural hosts.
+  See [copper deposits](docs/COPPER.md).
 - Configurable support for vanilla and modded resources.
 - Safe generation that avoids air, fluids, bedrock, block entities, structures,
   and undeclared host blocks.
-- Live reload for iron and coal geometry. Emerald, lapis, gold, diamond and other structural
+- Live reload for iron and coal geometry. Copper, emerald, lapis, gold, diamond and other structural
   changes wait until restart.
 - An entry in both Forge's Mods configuration and OreSpawn's World Settings.
 - Abandoned workings with sloping, stepped entrances and short underground galleries.
   New defaults attempt them at every iron formation, coalfield, diamond pipe
-  and goldfield, plus each lapis or emerald district, where safe. River placers stay untouched.
+  and goldfield, plus each lapis, emerald or copper district, where safe. River placers stay untouched.
   See the [mine settings](docs/ABANDONED_MINES.md).
 
 Coalfields can already use Mineralogy's existing shale, siltstone and
-conglomerate. Wider catalogues for Mineralogy, Base Metals, Modern Metals,
+conglomerate. Copper is the first Base Metals deposit integration. Wider catalogues for Mineralogy, Base Metals, Modern Metals,
 Base Minerals and Base Gems remain future work.
 
 ## Requirements
@@ -72,8 +87,8 @@ The current branch requires:
 
 - Minecraft 1.10.2;
 - Forge 12.18.3.2511 or a compatible newer Forge 12 build;
-- [MMD OreSpawn 4.1.6.110021](https://www.curseforge.com/minecraft/mc-mods/mmd-orespawn/files/9518063)
-  or a newer compatible 1.10.2 release, but earlier than OreSpawn 5;
+- MMD OreSpawn [4.1.8.110021](https://www.curseforge.com/minecraft/mc-mods/mmd-orespawn/files/10228751)
+  or newer in the 4.x line;
 - Java 8 to run Minecraft.
 
 Realistic Deposits is independent of the similarly themed Large Ore Deposits
@@ -165,8 +180,35 @@ formations:
 ```text
 /realisticdeposits status
 /realisticdeposits preview <regionX> <regionZ> [deposit-id]
+/realisticdeposits locate [type|any] [radius]
+/realisticdeposits locate cancel
 /realisticdeposits reload
 ```
+
+With cheats/operator permission, `/realisticdeposits locate` searches within
+8,192 horizontal blocks of your current position. Filter with `iron`, `coal`,
+`diamond`, `gold`, `lapis`, `emerald`, or an exact deposit definition ID:
+
+```text
+/realisticdeposits locate emerald
+/realisticdeposits locate gold 16384
+```
+
+The maximum radius is 32,768 blocks. Recorded mines are ranked by their saved
+entrance coordinates. The command separately reports the nearest predicted
+underground deposit, ranked by its reference centre; this is not a confirmed
+tunnel or a promise that ore remains. Recorded entrance coordinates are shown
+where available, including whether the entrance section has been handled. They
+are historical coordinates, not a check that the doorway is still intact.
+Clicking an entrance suggests a teleport command but does not execute it.
+
+The locator reads the current world's captured rules and existing mine journal.
+It never loads or generates chunks, creates workings, changes blocks, or edits
+world settings. Old worlds do not acquire missing catalogue entries. River
+placers are excluded. Predictions still depend on suitable terrain/hosts and
+do not guarantee final ore or safe access. Larger searches run over several
+server ticks; use `locate cancel` to stop your search. Unsupported terrain
+generators stop predictions with a diagnostic instead of loading chunks to guess.
 
 `reload` requires operator permission. For iron and coal it applies `enabled`,
 selection, shape, height, geome, family, and alignment changes. Diamond geometry
@@ -185,9 +227,9 @@ World Settings screen.
 The Gradle build runs on Java 17 and compiles the mod for Java 8 using the
 configured toolchain. ForgeGradle's Minecraft preparation utility uses Java 25.
 
-OreSpawn 4.1.6.110021 is downloaded from Curse Maven, checked against its
+OreSpawn 4.1.8.110021 is downloaded from Curse Maven, checked against its
 official checksum and mapped for development automatically. The exact dependency
-is `curse.maven:mmd-orespawn-245586:9518063`. No sibling checkout, local jar or
+is `curse.maven:mmd-orespawn-245586:10228751`. No sibling checkout, local jar or
 `local.properties` file is needed.
 
 An optional local-candidate override is still available for development, but it
@@ -204,15 +246,17 @@ On Windows, run:
 Import the project into Eclipse through Buildship after generating the Forge
 run configurations.
 
-For a separate test world, use `runMajorIronClient.launch`. It keeps its saves
-and configuration in `run-major-iron`, apart from the ordinary client launch.
+Use `runClient` for all deposits, with saves and settings under `run`.
+`runServer` remains available for dedicated-server development. Eclipse refresh
+generates only these two profiles; the old per-deposit profiles and preparation
+tasks have been retired. Use a fresh disposable world for generation checks,
+not an important existing save.
 
 The [generation qualification guide](tools/qualification/README.md) describes
 the optional local-only packaged-server checks for policies, imports and saved
 worlds.
-The [mine-testing walkthrough](tools/qualification/MINES_TESTING.md) uses a
-separate Eclipse profile and disposable saves for the new workings.
-For coalfields, use `prepareCoalMeasuresManual` and the
+The [mine-testing walkthrough](tools/qualification/MINES_TESTING.md) uses the
+regular client and disposable saves. For coalfields, see the
 [coal-testing walkthrough](tools/qualification/COAL_TESTING.md).
 For lapis, see the [lapis walkthrough](tools/qualification/LAPIS_TESTING.md).
 For emeralds, see the [emerald walkthrough](tools/qualification/EMERALD_TESTING.md).

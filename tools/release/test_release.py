@@ -13,10 +13,10 @@ class ReleaseContractTest(unittest.TestCase):
         properties = dict(line.split("=", 1) for line in
                           (ROOT / "gradle.properties").read_text().splitlines()
                           if "=" in line and not line.startswith("#"))
-        self.assertEqual("0.7.0.110021", properties["mod_version"])
-        self.assertEqual("4.1.6.110021", properties["orespawn_version"])
-        self.assertEqual("9518063", properties["orespawn_curse_file_id"])
-        self.assertEqual("05DB7CBFAADC815D6A713DACDFB9F0647BCED49CCFC357FB2FF010E95BD1379F",
+        self.assertEqual("0.10.0.110021", properties["mod_version"])
+        self.assertEqual("4.1.8.110021", properties["orespawn_version"])
+        self.assertEqual("10228751", properties["orespawn_curse_file_id"])
+        self.assertEqual("09FADC5635633CA45B6C79E8EDB0B5857E72BA4A46CB34BBD802686CAC21B1D2",
                          properties["orespawn_sha256"])
         self.assertEqual("1689703", properties["curseforge_project_id"])
 

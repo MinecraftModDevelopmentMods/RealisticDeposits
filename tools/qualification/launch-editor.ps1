@@ -5,6 +5,15 @@ param(
     [string] $Fixture = '',
     [switch] $Automated
 )
+# Share immutable runtime dependencies; keep native copying for mutable data.
+$sharedRuntimeModule20261116 = 'D:/MinecraftMineralogy/.agents/powershell/SharedRuntime.psm1'
+if (Test-Path -LiteralPath $sharedRuntimeModule20261116 -PathType Leaf) {
+    Import-Module $sharedRuntimeModule20261116 -ErrorAction Stop
+} else {
+    Set-Alias -Name Copy-SharedRuntimeItem -Value Copy-Item -Scope Script
+}
+
+
 
 $ErrorActionPreference = 'Stop'
 $projectDir = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
@@ -59,9 +68,9 @@ $nativeDir = Join-Path $RunDirectory 'natives'
 New-Item -ItemType Directory -Path $nativeDir -Force | Out-Null
 $modsDir = New-Item -ItemType Directory -Path (Join-Path $RunDirectory 'mods')
 foreach ($artifact in @($candidate.orespawn, $candidate.realisticDeposits, $candidate.fixture)) {
-    Copy-Item -LiteralPath $artifact.path -Destination $modsDir.FullName
+    Copy-SharedRuntimeItem -LiteralPath $artifact.path -Destination $modsDir.FullName
 }
-Copy-Item -LiteralPath $CandidateManifest -Destination (Join-Path $RunDirectory 'candidate.json')
+Copy-SharedRuntimeItem -LiteralPath $CandidateManifest -Destination (Join-Path $RunDirectory 'candidate.json')
 
 $libraryRoots = @(
     (Join-Path $installDir 'libraries'),

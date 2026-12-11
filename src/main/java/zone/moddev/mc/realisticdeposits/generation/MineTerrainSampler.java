@@ -22,15 +22,30 @@ import zone.moddev.mc.realisticdeposits.geometry.MinePoint;
 final class MineTerrainSampler {
 	private final IChunkGenerator generator;
 	private final FlatGeneratorInfo flat;
-	private final Map<Long, ChunkPrimer> samples = new HashMap<>();
-	private final Map<Long, Integer> heights = new HashMap<>();
+	private final Map<Long, ChunkPrimer> samples;
+	private final Map<Long, Integer> heights;
+	private final boolean mixedKeys;
 
 	MineTerrainSampler(WorldServer world, IChunkGenerator generator) {
+		this(world, generator, 0);
+	}
+
+	/** Copper surveys span many remote regions; bound primers independently of column count. */
+	MineTerrainSampler(WorldServer world, IChunkGenerator generator, int maximumChunks) {
 		if (generator.getClass() != ChunkProviderOverworld.class && generator.getClass() != ChunkProviderFlat.class) {
 			throw new IllegalArgumentException("Abandoned mines do not yet support this world's terrain generator");
 		}
 
 		this.generator = generator;
+		mixedKeys = maximumChunks > 0;
+		if (maximumChunks < 0) throw new IllegalArgumentException("Negative terrain cache bound");
+		samples = maximumChunks == 0 ? new HashMap<>() : new java.util.LinkedHashMap<Long, ChunkPrimer>() {
+			@Override protected boolean removeEldestEntry(Map.Entry<Long, ChunkPrimer> entry) { return size() > maximumChunks; }
+		};
+		final int maximumColumns = Math.multiplyExact(maximumChunks, 256);
+		heights = maximumChunks == 0 ? new HashMap<>() : new java.util.LinkedHashMap<Long, Integer>() {
+			@Override protected boolean removeEldestEntry(Map.Entry<Long, Integer> entry) { return size() > maximumColumns; }
+		};
 		flat = generator instanceof ChunkProviderFlat
 				? FlatGeneratorInfo.createFlatGeneratorFromString(world.getWorldInfo().getGeneratorOptions()) : null;
 	}
@@ -79,7 +94,7 @@ final class MineTerrainSampler {
 		if (y < 0 || y > 255) return Blocks.BEDROCK.getDefaultState();
 		int chunkX = Math.floorDiv(x, 16);
 		int chunkZ = Math.floorDiv(z, 16);
-		long key = MinePoint.chunkKey(chunkX, chunkZ);
+		long key = mixedKeys ? CopperPlanningSession.key(chunkX, chunkZ) : MinePoint.chunkKey(chunkX, chunkZ);
 		ChunkPrimer primer = samples.get(key);
 		if (primer == null) {
 			primer = new ChunkPrimer();
@@ -106,7 +121,7 @@ final class MineTerrainSampler {
 	}
 
 	private int heightAt(int x, int z) {
-		long column = MinePoint.chunkKey(x, z);
+		long column = mixedKeys ? CopperPlanningSession.key(x, z) : MinePoint.chunkKey(x, z);
 		Integer cached = heights.get(column);
 		if (cached != null) return cached;
 

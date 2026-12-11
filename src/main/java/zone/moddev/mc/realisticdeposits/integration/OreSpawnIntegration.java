@@ -27,6 +27,8 @@ public final class OreSpawnIntegration {
 			new ResourceLocation("realisticdeposits", "lapis_lens");
 	public static final ResourceLocation EMERALD_POCKETS_ID =
 			new ResourceLocation("realisticdeposits", "emerald_pockets");
+	public static final ResourceLocation COPPER_STOCKWORK_ID = new ResourceLocation("realisticdeposits", "copper_stockwork");
+	public static final ResourceLocation COPPER_STRATABOUND_ID = new ResourceLocation("realisticdeposits", "copper_stratabound");
 
 	private OreSpawnIntegration() { }
 
@@ -37,7 +39,19 @@ public final class OreSpawnIntegration {
 		validateGoldLinks(indexed.values());
 		WorldgenProvider.Builder provider = WorldgenProvider.builder("realisticdeposits", 1)
 				.mergeNewEntriesIntoExistingWorlds(false);
-		for (DepositDefinition definition : indexed.values()) add(provider, definition, indexed);
+		RealisticStrata.addTemplate(provider);
+		boolean skippedCopper = false;
+		for (DepositDefinition definition : indexed.values()) {
+			// Optional copper integration must contribute no controller when its output is unavailable.
+			if (definition.isCopper() && !net.minecraftforge.fml.common.registry.ForgeRegistries.BLOCKS
+					.containsKey(new ResourceLocation(definition.resource()))) {
+				skippedCopper |= definition.enabled();
+				continue;
+			}
+			add(provider, definition, indexed);
+		}
+		if (skippedCopper) org.apache.logging.log4j.LogManager.getLogger("Realistic Deposits")
+				.info("Skipped optional copper deposits and background controls: Base Metals copper ore is not registered.");
 		return provider.build();
 	}
 
@@ -65,6 +79,8 @@ public final class OreSpawnIntegration {
 			case "gold_placer": return GOLD_PLACER_ID;
 			case "lapis_lens": return LAPIS_LENS_ID;
 			case "emerald_pockets": return EMERALD_POCKETS_ID;
+			case "copper_stockwork": return COPPER_STOCKWORK_ID;
+			case "copper_stratabound": return COPPER_STRATABOUND_ID;
 			default: throw new IllegalArgumentException("Unsupported shape: " + definition.shape().type());
 		}
 	}
@@ -103,6 +119,7 @@ public final class OreSpawnIntegration {
 		final DepositDefinition linkedSource = source;
 		provider.ore(oreId, output, ore -> {
 			ore.retrogen(false).suppressVanilla(false);
+			if (definition.isCopper()) ore.material(new ResourceLocation("orespawn", "copper")).enabled(definition.enabled());
 			if (definition.isCoal() || definition.isDiamond() || definition.isGold()
 					|| definition.isLapis() || definition.isEmerald()) {
 				ore.enabled(definition.enabled() && (linkedSource == null || linkedSource.enabled()));
@@ -142,6 +159,10 @@ public final class OreSpawnIntegration {
 					if (definition.isEmerald()) {
 						ResourceLocation schist = new ResourceLocation("mineralogy", "schist");
 						if (net.minecraft.block.Block.REGISTRY.containsKey(schist)) dimension.hostState(schist, 0);
+					}
+					if (definition.isGoldLode()) {
+						ResourceLocation quartz = new ResourceLocation("mineralogy", "vein_quartz");
+						if (net.minecraft.block.Block.REGISTRY.containsKey(quartz)) dimension.hostState(quartz, 0);
 					}
 					// Every geology family is a safe outer host. ROCK_ALIGNED applies the
 					// current live family selection per output block inside the pattern.

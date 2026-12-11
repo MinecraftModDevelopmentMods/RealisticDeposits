@@ -10,3 +10,7 @@ status.realisticdeposits.reload_ok=Definitions reloaded; structural edits, if an
 status.realisticdeposits.reload_failed=Reload failed: %s
 tile.realisticdeposits.diamond_gravel.name=Diamond-bearing Gravel
 tile.realisticdeposits.gold_gravel.name=Gold-bearing Gravel
+orespawn.template.realisticdeposits.realistic_strata=Realistic Strata
+orespawn.template.realisticdeposits.realistic_strata.description=Realistic Deposits' default rock distribution for a fresh Overworld with Mineralogy.
+orespawn.template.realisticdeposits.original_strata=Original Strata
+orespawn.template.realisticdeposits.original_strata.description=Keep the pack's usual rock distribution without the Realistic Strata changes.

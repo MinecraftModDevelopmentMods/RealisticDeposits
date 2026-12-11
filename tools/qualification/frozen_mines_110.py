@@ -1,4 +1,15 @@
 """Complete an older saved shaft on disposable control and upgraded servers."""
+# Share immutable runtime dependencies; retain independent worlds/configuration.
+from pathlib import Path as _shared_runtime_Path
+import sys as _shared_runtime_sys
+_shared_runtime_root = next((p for p in _shared_runtime_Path(__file__).resolve().parents
+    if (p / '.agents/python/shared_runtime.py').is_file()), None)
+if _shared_runtime_root is None:
+    from shutil import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+else:
+    _shared_runtime_sys.path.insert(0, str(_shared_runtime_root / '.agents/python'))
+    from shared_runtime import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+
 
 import argparse
 import copy
@@ -45,7 +56,7 @@ def frozen_boot(java, root, phase):
     assert not [line for line in log.splitlines() if ("/ERROR]" in line or "/FATAL]" in line)
                 and "FML appears to be missing any signature data" not in line]
     assert not list((root / "crash-reports").glob("*"))
-    shutil.copy2(root / "logs/fml-server-latest.log", root / f"frozen-{phase}.fml.log")
+    _shared_runtime_copy2(root / "logs/fml-server-latest.log", root / f"frozen-{phase}.fml.log")
     print(f"PASS {root.name}/{phase}", flush=True)
     return json.loads((root / f"frozen-{phase}.json").read_text())
 
@@ -66,7 +77,7 @@ def main():
     for name in ("mod", "old_mod", "orespawn", "old_probe", "frozen_probe"):
         source = getattr(args, name)
         destination = inputs / (name + ".jar")
-        shutil.copy2(source, destination)
+        _shared_runtime_copy2(source, destination)
         setattr(args, name, destination)
     write_json(args.output / "artifacts.json", {p.name: digest(p) for p in inputs.iterdir()})
     current = args.mod
@@ -77,7 +88,7 @@ def main():
     args.probe = args.old_probe
     args.port = 48670
     source = prepare(args, args.output / "source")
-    shutil.copy2(args.frozen_probe, source / "mods/frozen_probe.jar")
+    _shared_runtime_copy2(args.frozen_probe, source / "mods/frozen_probe.jar")
     settings = (source / "server.properties").read_text().replace("coal-test-world", "mine-test-world").replace(";1;decoration", ";1;")
     (source / "server.properties").write_text(settings, encoding="utf-8", newline="\n")
     for name in ("vanilla", "coal", "diamonds"):
@@ -90,9 +101,9 @@ def main():
     reports = []
     for index, name in enumerate(("control", "upgraded")):
         target = args.output / name
-        shutil.copytree(source, target)
+        _shared_runtime_copytree(source, target)
         if name == "upgraded":
-            shutil.copy2(current, target / "mods/old_mod.jar")
+            _shared_runtime_copy2(current, target / "mods/old_mod.jar")
         (target / "server.properties").write_text(settings.replace("48670", str(48671 + index)), encoding="utf-8", newline="\n")
         profile = target / "mine-test-world/serverconfig/orespawn-worldgen.json"
         profile_hash = digest(profile)

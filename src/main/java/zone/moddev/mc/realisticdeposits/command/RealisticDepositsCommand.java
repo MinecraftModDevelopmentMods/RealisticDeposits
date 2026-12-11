@@ -25,7 +25,7 @@ public final class RealisticDepositsCommand extends CommandBase {
 
 	@Override
 	public String getUsage(ICommandSender sender) {
-		return "/realisticdeposits <status|reload|preview <regionX> <regionZ> [deposit-id]>";
+		return "/realisticdeposits <status|reload|preview <regionX> <regionZ> [deposit-id]|locate [type|any] [radius]>";
 	}
 
 	@Override public int getRequiredPermissionLevel() { return 0; }
@@ -44,11 +44,22 @@ public final class RealisticDepositsCommand extends CommandBase {
 			} catch (RuntimeException e) {
 				throw new CommandException("Realistic Deposits reload failed: " + e.getMessage());
 			}
+		} else if ("locate".equals(action)) {
+			MineLocateCommand.execute(server, sender, args);
 		} else if ("preview".equals(action)) {
 			preview(sender, args);
 		} else {
 			throw new CommandException(getUsage(sender));
 		}
+	}
+
+	@Override
+	public java.util.List<String> getTabCompletions(MinecraftServer server, ICommandSender sender,
+			String[] args, net.minecraft.util.math.BlockPos target) {
+		if (args.length == 1) return getListOfStringsMatchingLastWord(args, "status", "reload", "preview", "locate");
+		if (args.length == 2 && "locate".equals(args[0])) return getListOfStringsMatchingLastWord(args, MineLocateCommand.completions());
+		if (args.length == 3 && "locate".equals(args[0])) return getListOfStringsMatchingLastWord(args, "4096", "8192", "16384", "32768");
+		return java.util.Collections.emptyList();
 	}
 
 	private static void status(ICommandSender sender) {
@@ -69,6 +80,12 @@ public final class RealisticDepositsCommand extends CommandBase {
 		DepositDefinition definition = selectDefinition(state, args.length == 4 ? args[3] : null);
 		World world = sender.getEntityWorld();
 		String dimension = dimensionId(world.provider.getDimension());
+		if (definition.isCopper()) {
+			if (!(world instanceof net.minecraft.world.WorldServer)) throw new CommandException("Copper previews require a server world");
+			sender.sendMessage(new TextComponentString(zone.moddev.mc.realisticdeposits.generation.CopperPattern
+					.preview((net.minecraft.world.WorldServer)world,definition,regionX,regionZ)));
+			return;
+		}
 		if (definition.isEmerald()) {
 			if (!(world instanceof net.minecraft.world.WorldServer)) {
 				throw new CommandException("Emerald previews require a server world");

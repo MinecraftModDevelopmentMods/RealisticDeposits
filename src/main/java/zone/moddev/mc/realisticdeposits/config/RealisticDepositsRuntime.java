@@ -82,6 +82,7 @@ public final class RealisticDepositsRuntime {
 		createDefault(new File(deposits, "gold.json"), "/assets/realisticdeposits/defaults/gold.json");
 		createDefault(new File(deposits, "lapis.json"), "/assets/realisticdeposits/defaults/lapis.json");
 		createDefault(new File(deposits, "emerald.json"), "/assets/realisticdeposits/defaults/emerald.json");
+		createDefault(new File(deposits, "copper.json"), "/assets/realisticdeposits/defaults/copper.json");
 		List<File> files = jsonFiles(deposits);
 		List<DepositCatalog> catalogs = new ArrayList<>();
 		List<DepositDefinition> definitions = new ArrayList<>();
@@ -256,7 +257,8 @@ public final class RealisticDepositsRuntime {
 		List<File> result = new ArrayList<>();
 		collectJson(directory, result);
 		// Keep existing catalogue order; the new default must not become the first deposit.
-		result.sort(Comparator.comparingInt((File file) -> "emerald.json".equals(file.getName()) ? 5
+		result.sort(Comparator.comparingInt((File file) -> "copper.json".equals(file.getName()) ? 6
+				: "emerald.json".equals(file.getName()) ? 5
 				: "lapis.json".equals(file.getName()) ? 4
 				: "gold.json".equals(file.getName()) ? 3
 				: "diamonds.json".equals(file.getName()) ? 2

@@ -52,6 +52,31 @@ public class GoldDistrictTest {
 	}
 
 	@Test
+	void visibleQuartzIncludesLeanFractureCellsAndStaysInTheBoundedEnvelope() {
+		int quartz = 0;
+		int barren = 0;
+		// Quartz is optional per fracture: no one district is guaranteed to have it.
+		for (long seed = 71; seed <= 76; seed++) {
+			GoldDistrict first = body(seed), second = body(seed);
+			BlockBounds bounds = first.bounds();
+			for (int x = first.centerX() - 32; x <= first.centerX() + 32; x++) {
+				for (int z = first.centerZ() - 32; z <= first.centerZ() + 32; z++) {
+					for (int y = bounds.minimumY(); y <= bounds.maximumY(); y++) {
+						boolean hasQuartz = first.hasVeinQuartzAt(x, y, z);
+						assertEquals(hasQuartz, second.hasVeinQuartzAt(x, y, z));
+						if (!hasQuartz) continue;
+						assertTrue(y >= first.minimumCandidateYAt(x, z) && y <= first.maximumCandidateYAt(x, z));
+						quartz++;
+						if (!first.isOreAt(x, y, z)) barren++;
+					}
+				}
+			}
+			assertFalse(first.hasVeinQuartzAt(first.centerX(), bounds.minimumY() - 1, first.centerZ()));
+		}
+		assertTrue(quartz > 0 && barren > 0);
+	}
+
+	@Test
 	void geologyAndHeightRejectUnsuitableSitesWithoutChangingSelection() {
 		DepositDefinition definition = GoldCatalogTest.defaults().get(0);
 		for (int region = 0; region < 32; region++) {

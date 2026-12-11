@@ -26,6 +26,7 @@ import zone.moddev.mc.realisticdeposits.model.GoldLodeSettings;
 import zone.moddev.mc.realisticdeposits.model.GoldPlacerSettings;
 import zone.moddev.mc.realisticdeposits.model.LapisLensSettings;
 import zone.moddev.mc.realisticdeposits.model.EmeraldPocketSettings;
+import zone.moddev.mc.realisticdeposits.model.CopperSettings;
 import zone.moddev.mc.realisticdeposits.model.IntRange;
 import zone.moddev.mc.realisticdeposits.model.InteractionPolicy;
 import zone.moddev.mc.realisticdeposits.model.StratiformSeamSettings;
@@ -115,6 +116,20 @@ public final class DepositCatalogLoader {
 
 	private static DepositShapeSettings shape(JsonObject shape, String path, List<String> warnings) {
 		String type = string(shape, "type", path + " shape");
+		if ("copper_stockwork".equals(type) || "copper_stratabound".equals(type)) {
+			unknownKeys(shape, keys("type", "algorithm_revision", "candidate_sites", "unstratified_candidate_sites", "maximum_fitted_sites", "maximum_fit_attempts", "compact_workings", "workings_revision", "small_ore_blocks", "large_ore_blocks",
+					"small_strike_length", "large_strike_length", "small_width", "large_width", "large_chance", "surface_cover"), path + " shape", warnings);
+			return new CopperSettings(type, integerRange(shape,"small_ore_blocks",path), integerRange(shape,"large_ore_blocks",path),
+					integerRange(shape,"small_strike_length",path),integerRange(shape,"large_strike_length",path),
+					integerRange(shape,"small_width",path),integerRange(shape,"large_width",path),number(shape,"large_chance",path),
+					integer(shape,"surface_cover",path),integer(shape,"algorithm_revision",path),
+					shape.has("candidate_sites") ? integer(shape,"candidate_sites",path) : 1,
+					shape.has("unstratified_candidate_sites") ? integer(shape,"unstratified_candidate_sites",path) : null,
+					shape.has("maximum_fitted_sites") ? integer(shape,"maximum_fitted_sites",path) : null,
+					shape.has("maximum_fit_attempts") ? integer(shape,"maximum_fit_attempts",path) : null,
+					shape.has("compact_workings") ? bool(shape,"compact_workings",false,path) : null,
+					shape.has("workings_revision") ? integer(shape,"workings_revision",path) : null);
+		}
 		if ("emerald_pockets".equals(type)) {
 			unknownKeys(shape, keys("type", "pockets", "strike_length", "ore_blocks", "surface_cover", "rich_find", "vein_trace", "large_mine"),
 					path + " shape", warnings);

@@ -1,4 +1,15 @@
 """Upgrade disposable old-alpha worlds without opening a user's saved world."""
+# Share immutable runtime dependencies; retain independent worlds/configuration.
+from pathlib import Path as _shared_runtime_Path
+import sys as _shared_runtime_sys
+_shared_runtime_root = next((p for p in _shared_runtime_Path(__file__).resolve().parents
+    if (p / '.agents/python/shared_runtime.py').is_file()), None)
+if _shared_runtime_root is None:
+    from shutil import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+else:
+    _shared_runtime_sys.path.insert(0, str(_shared_runtime_root / '.agents/python'))
+    from shared_runtime import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+
 
 import argparse
 import json
@@ -67,20 +78,20 @@ def main():
     for role, source in (("current", args.mod), ("old", args.old_mod), ("orespawn", args.orespawn),
                          ("probe", args.probe), ("legacy", args.legacy_probe)):
         target = inputs / f"{role}.jar"
-        shutil.copy2(source, target)
+        _shared_runtime_copy2(source, target)
     write_json(output / "artifacts.json", {path.name: digest(path) for path in inputs.iterdir()})
     with zipfile.ZipFile(inputs / "current.jar") as archive:
         metadata = json.loads(archive.read("mcmod.info"))
         version = next(mod["version"] for mod in metadata if mod["modid"] == "realisticdeposits")
     baseline = output / "old-alpha"
     baseline.mkdir()
-    shutil.copytree(args.runtime / "libraries", baseline / "libraries")
+    _shared_runtime_copytree(args.runtime / "libraries", baseline / "libraries")
     for name in (FORGE_JAR, "minecraft_server.1.10.2.jar", "eula.txt"):
-        shutil.copy2(args.runtime / name, baseline / name)
+        _shared_runtime_copy2(args.runtime / name, baseline / name)
     mods = baseline / "mods"
     mods.mkdir()
     for name in ("old", "orespawn", "legacy"):
-        shutil.copy2(inputs / f"{name}.jar", mods / f"{name}.jar")
+        _shared_runtime_copy2(inputs / f"{name}.jar", mods / f"{name}.jar")
     settings = (
         "level-name=mine-test-world\nlevel-seed=3346071746553592696\nlevel-type=FLAT\n"
         "generator-settings=3;minecraft:bedrock,127*minecraft:stone,minecraft:grass;1;\n"
@@ -112,17 +123,17 @@ def main():
     assert not errors and not list((baseline / "crash-reports").glob("*")), errors
     fml = baseline / "logs/fml-server-latest.log"
     if fml.is_file():
-        shutil.copy2(fml, baseline / "baseline.fml.log")
+        _shared_runtime_copy2(fml, baseline / "baseline.fml.log")
     before = world_fingerprint(baseline)
     results = []
     for explicit in (False, True):
         name = "explicit-opt-in" if explicit else "inherited-profile"
         target = output / name
-        shutil.copytree(baseline, target, ignore=shutil.ignore_patterns("mods", "logs", "*.log"))
+        _shared_runtime_copytree(baseline, target, ignore=shutil.ignore_patterns("mods", "logs", "*.log"))
         mods = target / "mods"
         mods.mkdir()
         for role in ("current", "orespawn", "probe", "legacy"):
-            shutil.copy2(inputs / f"{role}.jar", mods / f"{role}.jar")
+            _shared_runtime_copy2(inputs / f"{role}.jar", mods / f"{role}.jar")
         (target / "server.properties").write_text(settings.replace("48640", "48642" if explicit else "48641"),
                                                 encoding="utf-8", newline="\n")
         changed = json.loads(json.dumps(catalog))

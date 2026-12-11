@@ -3,15 +3,14 @@
 Use a new world for these checks. Existing worlds keep their captured settings
 and any mines they already contain.
 
-1. Refresh the Gradle project in Eclipse, then run **prepareAbandonedMinesManual**
-   from Gradle Tasks. It prepares a separate configuration with mines enabled
-   for every suitable deposit. Running it again keeps your existing edits.
-2. Launch **runAbandonedMinesClient.launch**.
+1. Refresh the existing Gradle project in Eclipse. No separate preparation task
+   or feature-specific launcher is needed.
+2. Launch **runClient**. Use a new disposable save, not an original world.
 3. Create a Creative world using seed **3346071746553592696**, normal world type,
    structures enabled and cheats allowed. Leave OreSpawn's terrain defaults
    unchanged for this comparison.
-4. For a deep diamond mine, use **runUndergroundMinesClient.launch** instead,
-   with the same world settings. Run `/tp 49521 75 56635`. The entrance is at
+4. The standalone deep diamond reference uses the same client and world
+   settings. Run `/tp 49521 75 56635`. The entrance is at
    **49521, 67, 56635**, and the landing at **49497, 24, 56653**.
 
 Look for the timber-framed opening and stepped tunnel. Walk down rather than
@@ -26,8 +25,8 @@ still there. Place a distinctive block in a finished passage before quitting;
 it must remain in place. The automated server checks separately cover mines
 whose remaining chunks are not generated until after a restart.
 
-The separate profiles use `run-abandoned-mines` and `run-underground-mines`.
-Fresh catalogues attempt workings at every iron formation, coalfield and
+The old separate profiles are retired; their existing saves have not been
+changed or moved. The regular client uses `run`. Fresh catalogues attempt workings at every iron formation, coalfield and
 diamond pipe where safe. River placers are unchanged. To check opt-out, change
 `enabled` to `false`, restart and create another new world. Existing workings
 are not removed.

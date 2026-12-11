@@ -1,4 +1,15 @@
 """Compare old Gold worlds with and without the lapis update on disposable copies."""
+# Share immutable runtime dependencies; retain independent worlds/configuration.
+from pathlib import Path as _shared_runtime_Path
+import sys as _shared_runtime_sys
+_shared_runtime_root = next((p for p in _shared_runtime_Path(__file__).resolve().parents
+    if (p / '.agents/python/shared_runtime.py').is_file()), None)
+if _shared_runtime_root is None:
+    from shutil import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+else:
+    _shared_runtime_sys.path.insert(0, str(_shared_runtime_root / '.agents/python'))
+    from shared_runtime import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+
 
 import argparse
 import json
@@ -31,7 +42,7 @@ def main():
     for name in ("mod", "old_mod", "orespawn", "probe"):
         source = getattr(args, name)
         target = inputs / source.name
-        shutil.copy2(source, target)
+        _shared_runtime_copy2(source, target)
         setattr(args, name, target)
     write_json(args.output / "artifacts.json", {p.name: digest(p) for p in inputs.iterdir()})
 
@@ -66,13 +77,13 @@ def main():
 
     for index, updated in enumerate((False, True)):
         root = args.output / ("upgraded" if updated else "old-control")
-        shutil.copytree(baseline, root)
+        _shared_runtime_copytree(baseline, root)
         settings = (root / "server.properties").read_text().replace("server-port=28100", f"server-port={28101 + index}")
         (root / "server.properties").write_text(settings, encoding="utf-8", newline="\n")
         if updated:
             old = root / "mods" / args.old_mod.name
             old.rename(root / "retained-old-mod.jar")
-            shutil.copy2(current, root / "mods" / current.name)
+            _shared_runtime_copy2(current, root / "mods" / current.name)
 
         later = None
         for phase in ("reload", "later", "stable"):

@@ -1,11 +1,9 @@
 # Try the lapis update
 
-Use the **RealisticDeposits 110 Lapis** Eclipse workspace and import its nested
-`RealisticDeposits` Gradle project. Gold's workspace and saves are separate.
-
-Refresh Gradle, then use **runLapisDepositsClient** in Eclipse's launch list.
-The **prepareLapisDepositsManual** Gradle task prepares that launch and its
-separate settings if needed. It does not overwrite existing settings or saves.
+Use the existing **RealisticDeposits 110** Eclipse workspace. Refresh Gradle,
+then start the normal **runClient**. Settings and saves live under `run`.
+No separate Lapis workspace, preparation task or launcher is needed. Existing
+catalogues and saved worlds are not overwritten; use a new disposable world.
 
 ## A mine to explore
 

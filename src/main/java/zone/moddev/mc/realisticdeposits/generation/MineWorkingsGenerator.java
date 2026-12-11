@@ -51,6 +51,9 @@ import zone.moddev.mc.realisticdeposits.geometry.AbandonedMinePlan;
 import zone.moddev.mc.realisticdeposits.geometry.AbandonedMinePlanner;
 import zone.moddev.mc.realisticdeposits.geometry.BlockBounds;
 import zone.moddev.mc.realisticdeposits.geometry.EmeraldDistrict;
+import zone.moddev.mc.realisticdeposits.geometry.CopperDistrict;
+import zone.moddev.mc.realisticdeposits.geometry.CopperCompactMinePlanner;
+import zone.moddev.mc.realisticdeposits.geometry.CopperStarterPlanner;
 import zone.moddev.mc.realisticdeposits.geometry.EmeraldMinePlanner;
 import zone.moddev.mc.realisticdeposits.geometry.MineBlock;
 import zone.moddev.mc.realisticdeposits.geometry.MinePoint;
@@ -73,7 +76,11 @@ public final class MineWorkingsGenerator implements IWorldGenerator {
 		if (!"minecraft:overworld".equals(context.dimension().toString())) return;
 		if (!AbandonedMinePlanner.selected(body, definition.abandonedMine())) return;
 
-		if (body instanceof EmeraldDistrict && ((EmeraldDistrict) body).large()) {
+		if (definition.isCopper() && definition.copper().compactWorkings()) {
+			if (definition.copper().revision()==3 && definition.copper().workingsRevision()==2
+					&& !((CopperDistrict)body).couldStartIn(context.chunkX(),context.chunkZ())) return;
+			if (((CopperDistrict) body).oreInChunk(context.chunkX(), context.chunkZ()).isEmpty()) return;
+		} else if (body instanceof EmeraldDistrict && ((EmeraldDistrict) body).large()) {
 			// A large deposit can start its workings in any zone, not just
 			// within 96 blocks of the first pocket. Only ore chunks can qualify.
 			if (((EmeraldDistrict) body).oreInChunk(context.chunkX(), context.chunkZ()).isEmpty()) return;
@@ -105,7 +112,11 @@ public final class MineWorkingsGenerator implements IWorldGenerator {
 	@SubscribeEvent
 	public void worldUnloaded(WorldEvent.Unload event) {
 		SESSIONS.remove(event.getWorld());
-		if (event.getWorld() instanceof WorldServer) EmeraldVeinTrace.unload((WorldServer) event.getWorld());
+		CopperPlanningSession.unload(event.getWorld());
+		if (event.getWorld() instanceof WorldServer) {
+			EmeraldVeinTrace.unload((WorldServer) event.getWorld());
+			FormationRockPlacement.unload((WorldServer) event.getWorld());
+		}
 		String prefix = event.getWorld().getSeed() + "/";
 		PENDING.keySet().removeIf(key -> key.startsWith(prefix));
 	}
@@ -132,6 +143,7 @@ public final class MineWorkingsGenerator implements IWorldGenerator {
 		WorldServer world = (WorldServer) baseWorld;
 		long chunkKey = MinePoint.chunkKey(chunkX, chunkZ);
 		List<EmeraldVeinTrace.Slice> traces = EmeraldVeinTrace.take(world, chunkKey);
+		List<FormationRockPlacement.Slice> formationRocks = FormationRockPlacement.take(world, chunkKey);
 		Session session = SESSIONS.get(world);
 		if (session == null) {
 			// Spawn chunks can populate before Forge posts WorldEvent.Load.
@@ -145,13 +157,16 @@ public final class MineWorkingsGenerator implements IWorldGenerator {
 		boolean pendingSection = session.data != null && !session.data.unbuiltMinesInChunk(chunkX, chunkZ).isEmpty();
 		if (session.existing.contains(chunkX, chunkZ)
 				&& (!pendingSection || session.loadedPopulated.contains(chunkKey))) return;
-		if (candidates == null && session.data == null && traces.isEmpty()) return;
+		boolean fillFresh = !formationRocks.isEmpty()
+				&& !session.existing.contains(chunkX, chunkZ) && !session.loadedPopulated.contains(chunkKey);
+		if (candidates == null && session.data == null && traces.isEmpty() && formationRocks.isEmpty()) return;
 
 		Chunk chunk = world.getChunkProvider().getLoadedChunk(chunkX, chunkZ);
 		if (chunk == null) throw new IllegalStateException("The mine pass must only use its current loaded chunk");
 		try {
 			if (candidates == null && session.data == null) {
 				EmeraldVeinTrace.place(world, chunk, traces);
+				if (fillFresh) FormationRockPlacement.place(world, chunk, formationRocks);
 				return;
 			}
 			if (session.data == null) session.data = MineWorldData.get(world);
@@ -170,6 +185,7 @@ public final class MineWorkingsGenerator implements IWorldGenerator {
 			if (!traces.isEmpty() && !session.existing.contains(chunkX, chunkZ)) {
 				EmeraldVeinTrace.place(world, chunk, traces);
 			}
+			if (fillFresh) FormationRockPlacement.place(world, chunk, formationRocks);
 		} catch (RuntimeException failure) {
 			if (!session.warned) {
 				LOG.warn("Abandoned workings were skipped: {}. No old chunks were excavated.", failure.getMessage());
@@ -181,13 +197,20 @@ public final class MineWorkingsGenerator implements IWorldGenerator {
 	private static void decide(Candidate candidate, MineWorldData data, Session session,
 			WorldServer world, IChunkGenerator generator, Chunk chunk) {
 		long currentChunk = MinePoint.chunkKey(chunk.xPosition, chunk.zPosition);
+		if (candidate.definition.isCopper() && candidate.definition.copper().compactWorkings()) {
+			decideCopper(candidate, data, session, world, generator, chunk);
+			return;
+		}
 		if (candidate.body instanceof EmeraldDistrict) {
 			decideEmerald(candidate, data, session, world, generator, chunk, currentChunk);
 			return;
 		}
 		MineTerrainSampler terrain = new MineTerrainSampler(world, generator);
-		Optional<AbandonedMinePlan> proposed = AbandonedMinePlanner.plan(candidate.body,
-				candidate.definition.abandonedMine(), terrain::naturalSurfaceY);
+		Optional<AbandonedMinePlan> proposed = candidate.body instanceof zone.moddev.mc.realisticdeposits.geometry.CopperDistrict
+				? zone.moddev.mc.realisticdeposits.geometry.CopperMinePlanner.plan(
+						(zone.moddev.mc.realisticdeposits.geometry.CopperDistrict)candidate.body,
+						candidate.definition.abandonedMine(), terrain::naturalSurfaceY)
+				: AbandonedMinePlanner.plan(candidate.body, candidate.definition.abandonedMine(), terrain::naturalSurfaceY);
 		if (!proposed.isPresent()) {
 			data.reject(candidate.key, "No safe surface access");
 			return;
@@ -211,6 +234,86 @@ public final class MineWorkingsGenerator implements IWorldGenerator {
 			LOG.info("Planned abandoned workings for '{}': surface={}, seam={}, blocks={}",
 					candidate.key, plan.entrance(), plan.landing(), plan.blocks().size());
 		}
+	}
+
+	private static void decideCopper(Candidate candidate, MineWorldData data, Session session,
+			WorldServer world, IChunkGenerator generator, Chunk chunk) {
+		CopperDistrict body = (CopperDistrict) candidate.body;
+		Optional<AbandonedMinePlan> preferred = session.copperPlans.get(candidate.key);
+		if (preferred == null) {
+			MineTerrainSampler terrain = CopperPlanningSession.terrain(world);
+			preferred = candidate.definition.copper().workingsRevision()==2
+					? CopperStarterPlanner.preferred(body, candidate.definition.abandonedMine(),
+						terrain::naturalSurfaceY, route -> safeCopperTerrain(route, terrain, candidate.definition, world),
+						entrance -> safeCopperEntrance(entrance, terrain, candidate.definition, world))
+					: CopperCompactMinePlanner.preferred(body, candidate.definition.abandonedMine(),
+						terrain::naturalSurfaceY, route -> safeCopperTerrain(route, terrain, candidate.definition, world));
+			if (session.copperPlans.size() >= 64) session.copperPlans.remove(session.copperPlans.keySet().iterator().next());
+			session.copperPlans.put(candidate.key, preferred);
+		}
+		if (!preferred.isPresent()) {
+			data.reject(candidate.key, "No safe single-chunk copper starter");
+			return;
+		}
+		AbandonedMinePlan fixed = preferred.get();
+		if ((fixed.entrance().x() >> 4) != chunk.xPosition || (fixed.entrance().z() >> 4) != chunk.zPosition) return;
+		MineTerrainSampler terrain = CopperPlanningSession.terrain(world);
+		java.util.function.Predicate<AbandonedMinePlan> safe = route -> {
+			BlockBounds bounds = route.bounds();
+			return !session.existing.intersects(bounds)
+					&& world.getWorldBorder().contains(new BlockPos(bounds.minimumX(), 64, bounds.minimumZ()))
+					&& world.getWorldBorder().contains(new BlockPos(bounds.maximumX(), 64, bounds.maximumZ()))
+					&& safeCopperTerrain(route, terrain, candidate.definition, world)
+					&& !intersectsStructure(bounds, world) && !overlapsSaved(route, data)
+					&& canPlace(route.cellsInChunk(chunk.xPosition, chunk.zPosition), candidate.definition, chunk, world, session, false)
+					&& CopperCompactMinePlanner.exposedZones(body, route, ore ->
+							(ore.x() >> 4) == chunk.xPosition && (ore.z() >> 4) == chunk.zPosition
+							&& candidate.definition.resource().equals(String.valueOf(chunk.getBlockState(ore.x() & 15, ore.y(), ore.z() & 15).getBlock().getRegistryName())))
+							>= (body.large() ? 2 : 1);
+		};
+		Optional<AbandonedMinePlan> actual = candidate.definition.copper().workingsRevision()==2
+				? CopperStarterPlanner.inChunk(body, chunk.xPosition, chunk.zPosition, terrain::naturalSurfaceY, safe,
+					entrance -> safeCopperEntrance(entrance, terrain, candidate.definition, world))
+				: CopperCompactMinePlanner.inChunk(body, chunk.xPosition, chunk.zPosition, terrain::naturalSurfaceY, safe);
+		if (!actual.isPresent()) {
+			canPlace(fixed.cellsInChunk(chunk.xPosition, chunk.zPosition), candidate.definition, chunk, world, session, true);
+			data.reject(candidate.key, "No safe copper starter or enough actual ore faces in the preferred fresh chunk");
+		} else {
+			AbandonedMinePlan plan = actual.get();
+			data.accept(candidate.key, plan, candidate.definition);
+			writeSection(plan.cellsInChunk(chunk.xPosition, chunk.zPosition), chunk, world);
+			data.sectionHandled(candidate.key, chunk.xPosition, chunk.zPosition);
+			LOG.info("Built complete copper starter for '{}': surface={}, seam={}, blocks={}", candidate.key, plan.entrance(), plan.landing(), plan.blocks().size());
+		}
+		session.copperPlans.remove(candidate.key);
+	}
+
+	static boolean safeCopperTerrain(AbandonedMinePlan route, MineTerrainSampler terrain,
+			DepositDefinition definition, WorldServer world) {
+		// These read-only biome gates reject many unsuitable routes. Do them
+		// before traversing every excavation cell for terrain/liquid sampling.
+		Biome entrance = world.provider.getBiomeProvider().getBiome(new BlockPos(route.entrance().x(), 0, route.entrance().z()));
+		if (BiomeDictionary.isBiomeOfType(entrance, BiomeDictionary.Type.FOREST)
+				|| BiomeDictionary.isBiomeOfType(entrance, BiomeDictionary.Type.CONIFEROUS)
+				|| BiomeDictionary.isBiomeOfType(entrance, BiomeDictionary.Type.JUNGLE)
+				|| BiomeDictionary.isBiomeOfType(entrance, BiomeDictionary.Type.SWAMP)) return false;
+		Set<Long> columns = new HashSet<>();
+		for (long packed : route.blocks().keySet()) {
+			MinePoint point = MinePoint.unpack(packed);
+			if (columns.add(MinePoint.chunkKey(point.x(), point.z()))
+					&& !biomeAllowed(world.provider.getBiomeProvider().getBiome(new BlockPos(point.x(), 0, point.z())), definition)) return false;
+		}
+		return terrain.surfaceY(route.entrance()) == route.entrance().y() && terrain.dry(route) && terrain.covered(route);
+	}
+
+	static boolean safeCopperEntrance(MinePoint point, MineTerrainSampler terrain,
+			DepositDefinition definition, WorldServer world) {
+		Biome biome = world.provider.getBiomeProvider().getBiome(new BlockPos(point.x(), 0, point.z()));
+		return !BiomeDictionary.isBiomeOfType(biome, BiomeDictionary.Type.FOREST)
+				&& !BiomeDictionary.isBiomeOfType(biome, BiomeDictionary.Type.CONIFEROUS)
+				&& !BiomeDictionary.isBiomeOfType(biome, BiomeDictionary.Type.JUNGLE)
+				&& !BiomeDictionary.isBiomeOfType(biome, BiomeDictionary.Type.SWAMP)
+				&& biomeAllowed(biome, definition) && terrain.surfaceY(point) == point.y();
 	}
 
 	private static void decideEmerald(Candidate candidate, MineWorldData data, Session session,
@@ -417,6 +520,7 @@ public final class MineWorkingsGenerator implements IWorldGenerator {
 			cursor.setPos(point.x(), point.y(), point.z());
 			IBlockState current = chunk.getBlockState(cursor);
 			if ((definition != null && definition.isEmerald() && current.getBlock() == Blocks.EMERALD_ORE)
+					|| (definition != null && definition.isCopper() && definition.resource().equals(String.valueOf(current.getBlock().getRegistryName())))
 					|| current.getMaterial().isLiquid() || current.getBlock().hasTileEntity(current)
 					|| current.getBlock() != Blocks.AIR && !hosts.contains(current.getBlock())) {
 				if (report) LOG.info("Left abandoned workings sealed in chunk {},{}: {} at {} is not safe to replace.",
@@ -493,6 +597,9 @@ public final class MineWorkingsGenerator implements IWorldGenerator {
 
 	static Set<ResourceLocation> naturalRockBlocks(JsonObject profile) {
 		Set<ResourceLocation> blocks = new LinkedHashSet<>();
+		for (JsonObject material : NaturalFormationHosts.materials(profile)) {
+			if (material.has("block")) blocks.add(new ResourceLocation(material.get("block").getAsString()));
+		}
 		if (!profile.has("rocks") || !profile.get("rocks").isJsonObject()) return blocks;
 
 		// Rock IDs name geology definitions, not registered blocks. Read the
@@ -557,6 +664,7 @@ public final class MineWorkingsGenerator implements IWorldGenerator {
 		private final Set<Long> loadedPopulated = new HashSet<>();
 		private final Map<String, Set<Block>> hosts = new HashMap<>();
 		private final Map<String, AbandonedMinePlan> emeraldPlans = new LinkedHashMap<>();
+		private final Map<String, Optional<AbandonedMinePlan>> copperPlans = new LinkedHashMap<>();
 		private boolean warned;
 		private MineWorldData data;
 

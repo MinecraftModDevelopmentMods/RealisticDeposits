@@ -1,4 +1,15 @@
 """Qualify Realistic Deposits policies on disposable Forge 1.10.2 servers."""
+# Share immutable runtime dependencies; retain independent worlds/configuration.
+from pathlib import Path as _shared_runtime_Path
+import sys as _shared_runtime_sys
+_shared_runtime_root = next((p for p in _shared_runtime_Path(__file__).resolve().parents
+    if (p / '.agents/python/shared_runtime.py').is_file()), None)
+if _shared_runtime_root is None:
+    from shutil import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+else:
+    _shared_runtime_sys.path.insert(0, str(_shared_runtime_root / '.agents/python'))
+    from shared_runtime import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+
 
 import argparse
 import copy
@@ -12,7 +23,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 
-ORESPAWN_SHA256 = "05DB7CBFAADC815D6A713DACDFB9F0647BCED49CCFC357FB2FF010E95BD1379F"
+ORESPAWN_SHA256 = "C25EE775F15A1749B60EF1DD8F23A35E9F46368148FACCAEFAE147E81C3B20B2"
 FORGE_JAR = "forge-1.10.2-12.18.3.2511-universal.jar"
 POLICIES = ("additive", "hybrid-default", "hybrid-15", "replacement")
 ORIGINS = ("native", "os1", "os3", "existing-override")
@@ -79,17 +90,17 @@ def imported_rule(frequency=6.5):
 def prepare(args, name, origin, policy, managed, port, bootstrap=False):
     root = args.output / name
     root.mkdir(parents=True)
-    shutil.copytree(args.runtime / "libraries", root / "libraries")
+    _shared_runtime_copytree(args.runtime / "libraries", root / "libraries")
 
     for filename in (FORGE_JAR, "minecraft_server.1.10.2.jar", "eula.txt"):
-        shutil.copy2(args.runtime / filename, root / filename)
+        _shared_runtime_copy2(args.runtime / filename, root / filename)
 
     mods = root / "mods"
     mods.mkdir()
 
     artifacts = (args.orespawn,) if bootstrap else (args.mod, args.orespawn, args.probe)
     for artifact in artifacts:
-        shutil.copy2(artifact, mods / artifact.name)
+        _shared_runtime_copy2(artifact, mods / artifact.name)
 
     settings = (
         "level-name=world\nlevel-seed=3346071746553592696\nlevel-type=FLAT\n"
@@ -266,7 +277,7 @@ def run(args, root, phase, extra_properties=None, label=None):
 
     forge_log = root / "logs/fml-server-latest.log"
     if forge_log.is_file():
-        shutil.copy2(forge_log, root / f"{label}.fml.log")
+        _shared_runtime_copy2(forge_log, root / f"{label}.fml.log")
 
     report = json.loads((root / f"qualification-{phase}.json").read_text(encoding="utf-8"))
     if label != phase:
@@ -401,7 +412,7 @@ def check_switches(args, original):
     source = args.output / original["name"]
     source_hash = world_fingerprint(source / "world")
     root = args.output / (original["name"] + "-switches")
-    shutil.copytree(source, root)
+    _shared_runtime_copytree(source, root)
     policy = original["policy"]
     original_ores = json.loads((source / "qualification-first.json").read_text(encoding="utf-8"))["profile"]["ores"]
     retained = {path: digest(path) for path in (root / "config").rglob("*") if path.is_file()
@@ -488,7 +499,7 @@ def main():
     for name in ("mod", "orespawn", "probe"):
         source = getattr(args, name)
         target = inputs / source.name
-        shutil.copy2(source, target)
+        _shared_runtime_copy2(source, target)
         setattr(args, name, target)
     write_json(args.output / "artifacts.json", {
         "orespawn_kind": "local" if args.local_orespawn_sha256 else "published",

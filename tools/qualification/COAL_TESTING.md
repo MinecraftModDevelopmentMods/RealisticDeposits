@@ -3,10 +3,9 @@
 Use the published OreSpawn dependency selected by this checkout. Keep these
 checks in disposable worlds, separate from any important instance or save.
 
-1. Run the Gradle task `prepareCoalMeasuresManual`, then refresh the Gradle
-   project in Eclipse.
-2. Launch `runCoalMeasuresClient.launch`. It uses its own `run-coal-measures`
-   settings and saves, separate from your iron and abandoned-mine tests.
+1. Refresh the existing Gradle project in Eclipse.
+2. Launch `runClient`. All deposits use this launcher, with settings and saves
+   under `run`. No separate coal preparation task is needed.
 3. Create a normal Creative world with cheats and seed `3346071746553592696`.
 4. Enter `/tp 16702 80 18546`. Switch to Spectator with `/gamemode 3` and
    descend through roughly Y 60-35 to inspect the beds.
@@ -18,10 +17,10 @@ checks in disposable worlds, separate from any important instance or save.
 7. Save and reload. Revisit the beds and explore farther along the field;
    existing terrain must not change.
 
-The isolated profile attempts abandoned workings at every suitable coalfield.
+Fresh defaults attempt abandoned workings at every suitable coalfield.
 The coal location above is selected for inspecting the beds, not as a promise
-of a safe mine entrance. Public defaults keep workings off. Running the prepare
-task again does not overwrite settings you have edited or any saves.
+of a safe mine entrance. Existing catalogues and saved-world rules are not
+overwritten by this launch cleanup; earlier settings may differ from defaults.
 
 For a coal working in the same normal-world seed, try `/tp 20418 72 53437`.
 Its entrance is at Y 68 and the principal gallery is near Y 53. Check the ladder,

@@ -1,0 +1,418 @@
+{
+  "geology_mode": "geome",
+  "formations": {
+    "algorithm": "stable_layers"
+  },
+  "geomes": {
+    "stable_craton": {
+      "families": {
+        "sedimentary": 0.75,
+        "metamorphic": 1.25,
+        "igneous_intrusive": 1.65,
+        "igneous_volcanic": 0.12
+      }
+    },
+    "mountain_belt": {
+      "families": {
+        "sedimentary": 0.55,
+        "metamorphic": 2.8,
+        "igneous_intrusive": 1.35,
+        "igneous_volcanic": 0.55
+      }
+    },
+    "volcanic_arc": {
+      "families": {
+        "sedimentary": 0.25,
+        "metamorphic": 0.65,
+        "igneous_intrusive": 1.6,
+        "igneous_volcanic": 4.15
+      }
+    },
+    "sedimentary_basin": {
+      "families": {
+        "sedimentary": 4.5,
+        "metamorphic": 0.3,
+        "igneous_intrusive": 0.5,
+        "igneous_volcanic": 0.09
+      }
+    },
+    "coastal_shelf": {
+      "families": {
+        "sedimentary": 3.8,
+        "metamorphic": 0.28,
+        "igneous_intrusive": 0.35,
+        "igneous_volcanic": 0.15
+      }
+    },
+    "arid_basin": {
+      "families": {
+        "sedimentary": 3.7,
+        "metamorphic": 0.24,
+        "igneous_intrusive": 0.5,
+        "igneous_volcanic": 0.18
+      }
+    },
+    "wetland_basin": {
+      "families": {
+        "sedimentary": 4.2,
+        "metamorphic": 0.3,
+        "igneous_intrusive": 0.35,
+        "igneous_volcanic": 0.09
+      }
+    },
+    "glacial_highland": {
+      "families": {
+        "sedimentary": 0.75,
+        "metamorphic": 2,
+        "igneous_intrusive": 1.25,
+        "igneous_volcanic": 0.35
+      }
+    }
+  },
+  "biomes": {
+    "minecraft:plains": {
+      "sedimentary_basin": 3.65
+    },
+    "minecraft:mutated_plains": {
+      "stable_craton": 2,
+      "sedimentary_basin": 3.65
+    },
+    "minecraft:birch_forest": {
+      "volcanic_arc": 4.3
+    },
+    "minecraft:mutated_birch_forest": {
+      "stable_craton": 2,
+      "volcanic_arc": 4.3
+    },
+    "minecraft:mushroom_island": {
+      "volcanic_arc": 3.05
+    }
+  },
+  "rocks": {
+    "mineralogy:rock/minecraft/andesite": {
+      "geomes": {
+        "volcanic_arc": 1.45,
+        "stable_craton": 0.4
+      }
+    },
+    "mineralogy:rock/minecraft/basalt": {
+      "geomes": {
+        "volcanic_arc": 1.65,
+        "mountain_belt": 0.75
+      }
+    },
+    "mineralogy:rock/minecraft/tuff": {
+      "depth_peak": 77,
+      "depth_spread": 27,
+      "geomes": {
+        "volcanic_arc": 1.4,
+        "sedimentary_basin": 0.35
+      }
+    },
+    "mineralogy:rock/minecraft/granite": {
+      "depth_spread": 56,
+      "geomes": {
+        "stable_craton": 1.45,
+        "mountain_belt": 1.2
+      }
+    },
+    "mineralogy:rock/mineralogy/pegmatite": {
+      "weight": 0.44,
+      "geomes": {
+        "stable_craton": 1.15,
+        "mountain_belt": 1.15
+      }
+    },
+    "mineralogy:rock/mineralogy/peridotite": {
+      "depth_peak": 9,
+      "depth_spread": 23,
+      "weight": 0.55
+    },
+    "mineralogy:rock/mineralogy/shale": {
+      "geomes": {
+        "sedimentary_basin": 3.5,
+        "wetland_basin": 1.35,
+        "arid_basin": 0.65
+      }
+    },
+    "mineralogy:rock/mineralogy/siltstone": {
+      "geomes": {
+        "sedimentary_basin": 2.4,
+        "wetland_basin": 1.2
+      }
+    },
+    "mineralogy:rock/mineralogy/conglomerate": {
+      "geomes": {
+        "mountain_belt": 1.35,
+        "sedimentary_basin": 1.2,
+        "coastal_shelf": 0.7
+      }
+    },
+    "mineralogy:rock/minecraft/sandstone": {
+      "geomes": {
+        "arid_basin": 1.85,
+        "coastal_shelf": 1.2
+      }
+    },
+    "mineralogy:rock/mineralogy/limestone": {
+      "geomes": {
+        "coastal_shelf": 3,
+        "wetland_basin": 0.68
+      }
+    },
+    "mineralogy:rock/mineralogy/chalk": {
+      "geomes": {
+        "coastal_shelf": 3,
+        "arid_basin": 0.4,
+        "wetland_basin": 0.35
+      }
+    },
+    "mineralogy:rock/mineralogy/rock_salt": {
+      "weight": 0.36,
+      "geomes": {
+        "arid_basin": 2.1,
+        "coastal_shelf": 0.015,
+        "wetland_basin": 0.2,
+        "mountain_belt": 0.2
+      }
+    },
+    "mineralogy:rock/mineralogy/gypsum": {
+      "weight": 0.42,
+      "geomes": {
+        "arid_basin": 1.8,
+        "coastal_shelf": 0.1,
+        "wetland_basin": 0.3
+      }
+    },
+    "mineralogy:rock/mineralogy/marble": {
+      "geomes": {
+        "volcanic_arc": 0.7
+      }
+    },
+    "mineralogy:rock/mineralogy/schist": {
+      "geomes": {
+        "sedimentary_basin": 0.62
+      }
+    },
+    "mineralogy:rock/mineralogy/gneiss": {
+      "geomes": {
+        "stable_craton": 1.45,
+        "mountain_belt": 1.14
+      }
+    }
+  },
+  "rock_formations": {
+    "mineralogy:alkaline_complex": {
+      "type": "orespawn:alkaline_complex",
+      "algorithm_revision": 1,
+      "enabled": true,
+      "priority": 10,
+      "salt": 76418391,
+      "dimensions": [
+        "minecraft:overworld"
+      ],
+      "spacing_chunks": 24,
+      "chance": 0.45,
+      "min_y": 12,
+      "max_y": 52,
+      "radius_min": 18,
+      "radius_max": 52,
+      "height": 44,
+      "cover": 8,
+      "geomes": [
+        "stable_craton",
+        "volcanic_arc",
+        "mountain_belt"
+      ],
+      "materials": {
+        "syenite": {
+          "block": "mineralogy:syenite",
+          "family": "igneous_intrusive"
+        },
+        "nepheline_syenite": {
+          "block": "mineralogy:nepheline_syenite",
+          "family": "igneous_intrusive"
+        },
+        "carbonatite": {
+          "block": "mineralogy:carbonatite",
+          "family": "igneous_intrusive"
+        }
+      }
+    },
+    "mineralogy:granitic_contact": {
+      "type": "orespawn:granitic_contact",
+      "algorithm_revision": 1,
+      "enabled": true,
+      "priority": 20,
+      "salt": 76427438,
+      "dimensions": [
+        "minecraft:overworld"
+      ],
+      "spacing_chunks": 24,
+      "chance": 0.45,
+      "min_y": 12,
+      "max_y": 52,
+      "radius_min": 18,
+      "radius_max": 52,
+      "height": 44,
+      "cover": 8,
+      "geomes": [
+        "mountain_belt",
+        "stable_craton",
+        "sedimentary_basin"
+      ],
+      "materials": {
+        "granite": {
+          "block": "mineralogy:granite",
+          "family": "igneous_intrusive"
+        },
+        "skarn": {
+          "block": "mineralogy:skarn",
+          "family": "metamorphic"
+        },
+        "greisen": {
+          "block": "mineralogy:greisen",
+          "family": "metamorphic"
+        }
+      }
+    },
+    "mineralogy:serpentinite": {
+      "type": "orespawn:ultramafic_alteration",
+      "algorithm_revision": 1,
+      "enabled": true,
+      "priority": 30,
+      "salt": 76436485,
+      "dimensions": [
+        "minecraft:overworld"
+      ],
+      "spacing_chunks": 24,
+      "chance": 0.45,
+      "min_y": 12,
+      "max_y": 52,
+      "radius_min": 18,
+      "radius_max": 52,
+      "height": 44,
+      "cover": 8,
+      "geomes": [
+        "mountain_belt",
+        "volcanic_arc"
+      ],
+      "materials": {
+        "serpentinite": {
+          "block": "mineralogy:serpentinite",
+          "family": "metamorphic"
+        }
+      }
+    },
+    "mineralogy:kimberlite_pipe": {
+      "type": "orespawn:barren_pipe",
+      "algorithm_revision": 1,
+      "enabled": true,
+      "priority": 40,
+      "salt": 76445532,
+      "dimensions": [
+        "minecraft:overworld"
+      ],
+      "spacing_chunks": 24,
+      "chance": 0.45,
+      "min_y": 12,
+      "max_y": 52,
+      "radius_min": 4,
+      "radius_max": 10,
+      "height": 64,
+      "cover": 8,
+      "geomes": [
+        "stable_craton",
+        "volcanic_arc"
+      ],
+      "materials": {
+        "pipe": {
+          "block": "mineralogy:kimberlite",
+          "family": "igneous_intrusive"
+        }
+      }
+    },
+    "mineralogy:lamproite_pipe": {
+      "type": "orespawn:barren_pipe",
+      "algorithm_revision": 1,
+      "enabled": true,
+      "priority": 40,
+      "salt": 76454579,
+      "dimensions": [
+        "minecraft:overworld"
+      ],
+      "spacing_chunks": 24,
+      "chance": 0.45,
+      "min_y": 12,
+      "max_y": 52,
+      "radius_min": 4,
+      "radius_max": 10,
+      "height": 64,
+      "cover": 8,
+      "geomes": [
+        "stable_craton",
+        "volcanic_arc"
+      ],
+      "materials": {
+        "pipe": {
+          "block": "mineralogy:lamproite",
+          "family": "igneous_volcanic"
+        }
+      }
+    },
+    "mineralogy:quartz_fractures": {
+      "type": "orespawn:quartz_vein",
+      "algorithm_revision": 1,
+      "enabled": true,
+      "priority": 50,
+      "salt": 76463626,
+      "dimensions": [
+        "minecraft:overworld"
+      ],
+      "spacing_chunks": 24,
+      "chance": 0.45,
+      "min_y": 12,
+      "max_y": 52,
+      "radius_min": 12,
+      "radius_max": 28,
+      "height": 56,
+      "cover": 8,
+      "geomes": [],
+      "materials": {
+        "vein_quartz": {
+          "block": "mineralogy:vein_quartz"
+        }
+      }
+    },
+    "mineralogy:weathering": {
+      "type": "orespawn:weathering_profile",
+      "algorithm_revision": 1,
+      "enabled": true,
+      "priority": 60,
+      "salt": 76472673,
+      "dimensions": [
+        "minecraft:overworld"
+      ],
+      "spacing_chunks": 24,
+      "chance": 0.65,
+      "min_y": 12,
+      "max_y": 52,
+      "radius_min": 20,
+      "radius_max": 60,
+      "height": 20,
+      "cover": 8,
+      "geomes": [],
+      "materials": {
+        "saprolitic_rock": {
+          "block": "mineralogy:saprolitic_rock"
+        },
+        "lateritic_clay": {
+          "block": "mineralogy:lateritic_clay"
+        },
+        "ferricrete": {
+          "block": "mineralogy:ferricrete"
+        }
+      }
+    }
+  }
+}

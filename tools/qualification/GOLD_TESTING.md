@@ -1,12 +1,9 @@
 # A walk around the goldfields
 
-Use the separate `RealisticDeposits 110 Gold` workspace for this local candidate.
-Import its nested Gradle project into Eclipse, then run `prepareGoldDepositsManual`
-from Gradle Tasks. Launch `runGoldDepositsClient`.
-
-The launch keeps its configuration and saves in `run-gold-deposits`. It does not
-use or change the ordinary 0.3 testing worlds. Preparation copies only missing
-catalogues; it does not overwrite settings you have edited.
+Use the existing `RealisticDeposits 110` workspace. Refresh its Gradle project
+and start the normal `runClient`, with settings and saves under `run`.
+The old Gold workspace/profile and preparation task are not needed. Existing
+catalogues and saved worlds are not overwritten; use a new disposable world.
 
 Create a fresh Creative world with cheats and seed `3346071746553592696`.
 Leave Generate Structures on; both locations below were checked that way.
