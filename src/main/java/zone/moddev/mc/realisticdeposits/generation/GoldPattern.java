@@ -107,6 +107,7 @@ public final class GoldPattern {
 		private long observedSeed;
 		private DepositDefinition source;
 		private Set<IBlockState> hosts;
+		private FormationRockPlacement.Material quartz;
 
 		Renderer(Captured captured) {
 			this.captured = captured;
@@ -129,6 +130,7 @@ public final class GoldPattern {
 				observedSeed = context.worldSeed();
 				source = definition.isGoldPlacer() ? activeSource(server, captured.source) : captured.source;
 				hosts = GoldGeology.hosts(server);
+				quartz = definition.isGoldLode() ? FormationRockPlacement.marker(world, FormationRockPlacement.QUARTZ) : null;
 			}
 			if (source == null || !source.enabled()) return false;
 
@@ -202,6 +204,8 @@ public final class GoldPattern {
 			int size = source.regionSpacingChunks() * 16;
 			int count = 0;
 			boolean physical = CoalGeology.active().physicalStrata;
+			boolean fill = physical && quartz != null && context.geologySampler().isPresent();
+			FormationRockPlacement.Slice rock = null;
 			GeologyColumn[] columns = new GeologyColumn[256];
 			BlockPos.MutableBlockPos position = new BlockPos.MutableBlockPos();
 
@@ -222,18 +226,26 @@ public final class GoldPattern {
 							int top = Math.min(district.maximumCandidateYAt(x, z), surface - district.surfaceCover());
 
 							for (int y = district.minimumCandidateYAt(x, z); y <= top; y++) {
-								if (!district.isOreAt(x, y, z) || !context.inside(x, y, z)
+								boolean ore = district.isOreAt(x, y, z);
+								if ((!ore && (!fill || !district.hasVeinQuartzAt(x, y, z))) || !context.inside(x, y, z)
 										|| CoalStructureProtection.contains(structures, x, y, z)) continue;
 
 								IBlockState state = chunk.getBlockState(position.setPos(x, y, z));
 								if (!hosts.contains(state) || !naturalRock(source, state, physical,
 										columns, index, context, x, y, z, surface)) continue;
-								if (context.tryPlace(x, y, z, district.identity().seed())) count++;
+								if (ore) {
+									if (context.tryPlace(x, y, z, district.identity().seed())) count++;
+								} else if (quartz.hosts.contains(state)) {
+									if (rock == null) rock = new FormationRockPlacement.Slice(quartz.block);
+									rock.add(x, y, z, state, district.surfaceCover());
+								}
 							}
 						}
 					}
 				}
 			}
+			FormationRockPlacement.offer(world,
+					zone.moddev.mc.realisticdeposits.geometry.MinePoint.chunkKey(context.chunkX(), context.chunkZ()), rock);
 			return count;
 		}
 
@@ -309,7 +321,12 @@ public final class GoldPattern {
 		if (state.getMaterial() != Material.ROCK || state.getBlock().hasTileEntity(state)) return false;
 		if (physical && context.geologySampler().isPresent()) {
 			if (columns[index] == null) columns[index] = context.geologySampler().get().sampleColumn(x, z, surface);
-			if (!columns[index].familyAt(y).isPresent() || !state.equals(columns[index].rockAt(y))) return false;
+			if (!state.equals(columns[index].rockAt(y))) return false;
+			if (!columns[index].familyAt(y).isPresent()) {
+				// Enabled natural quartz is vein fill, not a fabricated layer family.
+				return state.getBlock().getRegistryName().equals(FormationRockPlacement.QUARTZ)
+						&& definition.alignment() != AlignmentMode.ROCK_ALIGNED;
+			}
 			return definition.alignment() != AlignmentMode.ROCK_ALIGNED
 					|| definition.rockFamilies().contains(columns[index].familyAt(y).get());
 		}

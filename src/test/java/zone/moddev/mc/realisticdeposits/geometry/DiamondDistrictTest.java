@@ -55,12 +55,18 @@ class DiamondDistrictTest {
 			for (int x = bounds.minimumX(); x <= bounds.maximumX(); x++) {
 				for (int z = bounds.minimumZ(); z <= bounds.maximumZ(); z++) {
 					for (int y = pipe.bottomY(); y <= pipe.topY(); y++) {
-						if (pipe.inside(x, y, z)) envelope++;
+						boolean inside = pipe.inside(x, y, z);
+						boolean oreCell = pipe.isOreAt(x, y, z);
+						assertEquals(oreCell ? DiamondDistrict.Pipe.Material.ORE
+										: inside ? DiamondDistrict.Pipe.Material.PIPE_ROCK
+										: DiamondDistrict.Pipe.Material.COUNTRY_ROCK,
+								pipe.materialAt(x, y, z));
+						if (inside) envelope++;
 					}
 				}
 			}
 		}
-		assertTrue(ore.size() < envelope / 2, "Most of a pipe must remain barren country rock");
+		assertTrue(ore.size() < envelope / 2, "Most of a pipe must remain barren");
 		assertTrue(ore.stream().anyMatch(cell -> (cell & 255) > 40), "Shallow portions can contain diamonds");
 	}
 

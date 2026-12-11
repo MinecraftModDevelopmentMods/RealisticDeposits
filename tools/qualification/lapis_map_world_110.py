@@ -1,4 +1,15 @@
 """Read a finished lapis fixture on a disposable copy and capture a lengthwise section."""
+# Share immutable runtime dependencies; retain independent worlds/configuration.
+from pathlib import Path as _shared_runtime_Path
+import sys as _shared_runtime_sys
+_shared_runtime_root = next((p for p in _shared_runtime_Path(__file__).resolve().parents
+    if (p / '.agents/python/shared_runtime.py').is_file()), None)
+if _shared_runtime_root is None:
+    from shutil import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+else:
+    _shared_runtime_sys.path.insert(0, str(_shared_runtime_root / '.agents/python'))
+    from shared_runtime import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+
 
 import argparse
 import json
@@ -22,14 +33,14 @@ def main():
     reference = json.loads((args.source / "lapis-stable.json").read_text())
     args.output.mkdir(parents=True)
     for name in ("libraries", "mods", "config", "lapis-test-world"):
-        shutil.copytree(args.source / name, args.output / name)
+        _shared_runtime_copytree(args.source / name, args.output / name)
     for name in ("forge-1.10.2-12.18.3.2511-universal.jar", "minecraft_server.1.10.2.jar", "eula.txt",
                  "lapis-target.json", "server.properties", "ops.json", "whitelist.json", "banned-ips.json", "banned-players.json"):
-        shutil.copy2(args.source / name, args.output / name)
+        _shared_runtime_copy2(args.source / name, args.output / name)
     previous = list((args.output / "mods").glob("lapis-probe.jar"))
     assert len(previous) == 1, "Use a finished fixture with its one isolated lapis probe"
     previous[0].rename(args.output / "retained-previous-probe.jar")
-    shutil.copy2(args.probe, args.output / "mods/lapis-probe.jar")
+    _shared_runtime_copy2(args.probe, args.output / "mods/lapis-probe.jar")
     settings = (args.output / "server.properties").read_text().splitlines()
     (args.output / "server.properties").write_text("\n".join(
         f"server-port={args.port}" if line.startswith("server-port=") else line for line in settings) + "\n",

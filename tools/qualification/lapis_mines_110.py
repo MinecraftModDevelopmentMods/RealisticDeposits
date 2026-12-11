@@ -1,4 +1,15 @@
 """Check lapis workings, saved plans and safe opt-outs on disposable servers."""
+# Share immutable runtime dependencies; retain independent worlds/configuration.
+from pathlib import Path as _shared_runtime_Path
+import sys as _shared_runtime_sys
+_shared_runtime_root = next((p for p in _shared_runtime_Path(__file__).resolve().parents
+    if (p / '.agents/python/shared_runtime.py').is_file()), None)
+if _shared_runtime_root is None:
+    from shutil import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+else:
+    _shared_runtime_sys.path.insert(0, str(_shared_runtime_root / '.agents/python'))
+    from shared_runtime import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+
 
 import argparse
 import copy
@@ -51,7 +62,7 @@ def main():
         source = getattr(args, name)
         if source:
             target = sealed / source.name
-            shutil.copy2(source, target)
+            _shared_runtime_copy2(source, target)
             setattr(args, name, target)
     write_json(args.output / "artifacts.json", {p.name: digest(p) for p in sealed.iterdir()})
 
@@ -100,7 +111,7 @@ def main():
             if phase == "first":
                 profile_hash = digest(saved_profile)
                 if args.snapshot_first:
-                    shutil.copytree(root / "mine-test-world", root / "first-world-snapshot")
+                    _shared_runtime_copytree(root / "mine-test-world", root / "first-world-snapshot")
             else:
                 assert digest(saved_profile) == profile_hash, "Workings changed the captured OreSpawn settings"
 

@@ -1,4 +1,15 @@
 """Check gold lodes and river placers in disposable packaged Forge worlds."""
+# Share immutable runtime dependencies; retain independent worlds/configuration.
+from pathlib import Path as _shared_runtime_Path
+import sys as _shared_runtime_sys
+_shared_runtime_root = next((p for p in _shared_runtime_Path(__file__).resolve().parents
+    if (p / '.agents/python/shared_runtime.py').is_file()), None)
+if _shared_runtime_root is None:
+    from shutil import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+else:
+    _shared_runtime_sys.path.insert(0, str(_shared_runtime_root / '.agents/python'))
+    from shared_runtime import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+
 
 import argparse
 import copy
@@ -37,7 +48,7 @@ def run(args, root, phase, case):
     unexpected.extend(line for line in log.splitlines() if "Tried to assign a mutable BlockPos" in line)
     assert not unexpected and not list((root / "crash-reports").glob("*")), unexpected
     if (root / "logs/fml-server-latest.log").is_file():
-        shutil.copy2(root / "logs/fml-server-latest.log", root / f"{phase}.fml.log")
+        _shared_runtime_copy2(root / "logs/fml-server-latest.log", root / f"{phase}.fml.log")
     print(f"PASS {case}/{phase}", flush=True)
     return json.loads((root / f"gold-{phase}.json").read_text())
 
@@ -69,7 +80,7 @@ def main():
         source = getattr(args, name)
         if source:
             destination = inputs / source.name
-            shutil.copy2(source, destination)
+            _shared_runtime_copy2(source, destination)
             setattr(args, name, destination)
     write_json(args.output / "artifacts.json", {p.name: digest(p) for p in inputs.iterdir()})
     results = []

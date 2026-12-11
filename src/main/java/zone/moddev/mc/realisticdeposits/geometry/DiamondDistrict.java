@@ -151,6 +151,18 @@ public final class DiamondDistrict {
 
 		public boolean isOreAt(int blockX, int y, int blockZ) {
 			if (!inside(blockX, y, blockZ)) return false;
+			return oreInPipe(blockX, y, blockZ);
+		}
+
+		/** One shape query when both the ore and the barren pipe interior are wanted. */
+		public Material materialAt(int blockX, int y, int blockZ) {
+			if (!inside(blockX, y, blockZ)) return Material.COUNTRY_ROCK;
+			return oreInPipe(blockX, y, blockZ) ? Material.ORE : Material.PIPE_ROCK;
+		}
+
+		public enum Material { COUNTRY_ROCK, PIPE_ROCK, ORE }
+
+		private boolean oreInPipe(int blockX, int y, int blockZ) {
 			double t = (double) (y - bottom) / (top - bottom);
 			long pocket = cellSeed(seed, Math.floorDiv(blockX, 8), Math.floorDiv(y, 6), Math.floorDiv(blockZ, 8));
 			double grade = (0.2 + 1.6 * StableHash.unit(pocket)) * (1 - 0.65 * t);

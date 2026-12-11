@@ -1,4 +1,15 @@
 """Compare an old iron-only save with disposable control and upgraded copies."""
+# Share immutable runtime dependencies; retain independent worlds/configuration.
+from pathlib import Path as _shared_runtime_Path
+import sys as _shared_runtime_sys
+_shared_runtime_root = next((p for p in _shared_runtime_Path(__file__).resolve().parents
+    if (p / '.agents/python/shared_runtime.py').is_file()), None)
+if _shared_runtime_root is None:
+    from shutil import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+else:
+    _shared_runtime_sys.path.insert(0, str(_shared_runtime_root / '.agents/python'))
+    from shared_runtime import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+
 
 import argparse
 import json
@@ -41,7 +52,7 @@ def run(java, root, phase):
     assert not [line for line in text.splitlines() if ("/ERROR]" in line or "/FATAL]" in line)
                 and "FML appears to be missing any signature data" not in line], text[-4000:]
     assert not list((root / "crash-reports").glob("*"))
-    shutil.copy2(root / "logs/fml-server-latest.log", root / f"{phase}.fml.log")
+    _shared_runtime_copy2(root / "logs/fml-server-latest.log", root / f"{phase}.fml.log")
     print(f"PASS {root.name}/{phase}", flush=True)
     return json.loads((root / f"coal-upgrade-{phase}.json").read_text(encoding="utf-8"))
 
@@ -64,14 +75,14 @@ def main():
     args.output.mkdir(parents=True)
     root = args.output / "source"
     root.mkdir()
-    shutil.copytree(args.runtime / "libraries", root / "libraries")
+    _shared_runtime_copytree(args.runtime / "libraries", root / "libraries")
     for name in (FORGE_JAR, "minecraft_server.1.10.2.jar", "eula.txt"):
-        shutil.copy2(args.runtime / name, root / name)
+        _shared_runtime_copy2(args.runtime / name, root / name)
     (root / "mods").mkdir()
     for source in (args.old_mod, args.orespawn, args.probe):
-        shutil.copy2(source, root / "mods" / source.name)
+        _shared_runtime_copy2(source, root / "mods" / source.name)
     if args.mineralogy:
-        shutil.copy2(args.mineralogy, root / "mods" / args.mineralogy.name)
+        _shared_runtime_copy2(args.mineralogy, root / "mods" / args.mineralogy.name)
     if args.legacy_profile:
         profile = json.loads(args.legacy_profile.read_text(encoding="utf-8"))
         profile["ores"] = {key: value for key, value in profile["ores"].items()
@@ -98,10 +109,10 @@ def main():
     completed = {}
     for name in ("control", "upgraded"):
         target = args.output / name
-        shutil.copytree(root, target)
+        _shared_runtime_copytree(root, target)
         if name == "upgraded":
             # Replace the jar only in the disposable upgraded copy.
-            shutil.copy2(args.mod, target / "mods" / args.old_mod.name)
+            _shared_runtime_copy2(args.mod, target / "mods" / args.old_mod.name)
         report = run(args.java, target, "complete")
         reload = run(args.java, target, "reload")
         assert first["old_terrain"] == report["old_terrain"] == reload["old_terrain"]

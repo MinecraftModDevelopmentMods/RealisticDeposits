@@ -137,6 +137,17 @@ public final class GoldDistrict implements MineableDepositBody {
 		return false;
 	}
 
+	/** Only selected fractures carry visible quartz; the existing ore mask is separate. */
+	public boolean hasVeinQuartzAt(int blockX, int blockY, int blockZ) {
+		if (blockY <= bottom || blockY >= top) return false;
+		double along = alongAt(blockX + 0.5, blockZ + 0.5);
+		double across = acrossAt(blockX + 0.5, blockZ + 0.5);
+		for (Vein vein : veins) {
+			if (vein.quartzBearing && vein.insideFracture(along, across, blockY - y)) return true;
+		}
+		return false;
+	}
+
 	@Override public int minimumCandidateYAt(int blockX, int blockZ) {
 		return candidateY(blockX, blockZ, true);
 	}
@@ -193,6 +204,7 @@ public final class GoldDistrict implements MineableDepositBody {
 		private final double offset;
 		private final double cotangent;
 		private final double phase;
+		private final boolean quartzBearing;
 
 		private Vein(long seed, int length, int width, double dip, double offset) {
 			this.seed = seed;
@@ -202,6 +214,7 @@ public final class GoldDistrict implements MineableDepositBody {
 			this.offset = offset;
 			cotangent = 1 / Math.tan(Math.toRadians(dip));
 			phase = StableHash.unit(seed) * Math.PI * 2;
+			quartzBearing = StableHash.unit(StableHash.combine(seed, 0x57C7EBDA33CB4E75L)) < 0.75;
 		}
 
 		public int length() { return length; }
@@ -217,21 +230,23 @@ public final class GoldDistrict implements MineableDepositBody {
 		}
 
 		private boolean isOreAt(double along, double across, int height, int aboveBottom, int belowTop) {
-			if (Math.abs(along) >= length * 0.5) return false;
-			double edge = Math.min(1, (length * 0.5 - Math.abs(along)) / 20);
-			double pinch = 0.55 + 0.45 * Math.pow(Math.sin(along / 35 + phase + height / 45.0), 2);
-			double halfWidth = Math.max(0.4, width * 0.5 * pinch * edge);
-			boolean inside = false;
-			for (int branch = 0; branch < 2; branch++) {
-				if (Math.abs(across - midline(along, branch) - height * cotangent) <= halfWidth) inside = true;
-			}
-			if (!inside || aboveBottom < 1 || belowTop < 1) return false;
-
+			if (aboveBottom < 1 || belowTop < 1 || !insideFracture(along, across, height)) return false;
 			double shoot = Math.pow(Math.max(0, Math.cos(along / 31 + height / 40.0 + phase)), 6);
 			if (shoot > 0.38) return true;
 			long cluster = StableHash.combine(StableHash.combine(seed, (long) Math.floor(along / 4)),
 					Math.floorDiv(height, 3));
 			return shoot > 0.06 && StableHash.unit(cluster) < 0.12;
+		}
+
+		private boolean insideFracture(double along, double across, int height) {
+			if (Math.abs(along) >= length * 0.5) return false;
+			double edge = Math.min(1, (length * 0.5 - Math.abs(along)) / 20);
+			double pinch = 0.55 + 0.45 * Math.pow(Math.sin(along / 35 + phase + height / 45.0), 2);
+			double halfWidth = Math.max(0.4, width * 0.5 * pinch * edge);
+			for (int branch = 0; branch < 2; branch++) {
+				if (Math.abs(across - midline(along, branch) - height * cotangent) <= halfWidth) return true;
+			}
+			return false;
 		}
 	}
 }

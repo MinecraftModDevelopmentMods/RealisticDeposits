@@ -1,4 +1,15 @@
 """Check the Mesa correction on copies of public OreSpawn gold-policy worlds."""
+# Share immutable runtime dependencies; retain independent worlds/configuration.
+from pathlib import Path as _shared_runtime_Path
+import sys as _shared_runtime_sys
+_shared_runtime_root = next((p for p in _shared_runtime_Path(__file__).resolve().parents
+    if (p / '.agents/python/shared_runtime.py').is_file()), None)
+if _shared_runtime_root is None:
+    from shutil import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+else:
+    _shared_runtime_sys.path.insert(0, str(_shared_runtime_root / '.agents/python'))
+    from shared_runtime import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+
 
 import argparse
 import copy
@@ -59,17 +70,17 @@ def scenario(args, origin, mode, managed, index, custom=False):
     source = args.source_matrix / name
     fingerprint = policy.world_fingerprint(source / "world")
     root = args.output / (name + ("-custom-channel" if custom else ""))
-    shutil.copytree(source, root)
+    _shared_runtime_copytree(source, root)
 
     control = args.output / (root.name + "-public-control")
-    shutil.copytree(source, control)
+    _shared_runtime_copytree(source, control)
     set_port(control, args.base_port + 64 + index)
 
     old = list((root / "mods").glob("OreSpawn-*.jar"))
     assert len(old) == 1
     policy.checked_orespawn_sha256(old[0], PRE_MESA_RELEASE_SHA256)
     old[0].rename(root / "retained-public-orespawn.jar")
-    shutil.copy2(args.orespawn, root / "mods" / args.orespawn.name)
+    _shared_runtime_copy2(args.orespawn, root / "mods" / args.orespawn.name)
 
     profile_path = root / "world/serverconfig/orespawn-worldgen.json"
     if custom:
@@ -96,7 +107,7 @@ def scenario(args, origin, mode, managed, index, custom=False):
             retained = root / ("before-custom-" + name)
             assert original.resolve().parent == root.resolve() and not retained.exists()
             original.rename(retained)
-            shutil.copytree(control / name, original)
+            _shared_runtime_copytree(control / name, original)
         profile_hash = policy.digest(profile_path)
     else:
         assert policy.digest(control_profile) == profile_hash
@@ -105,7 +116,7 @@ def scenario(args, origin, mode, managed, index, custom=False):
         previous_mods = list((root / "mods").glob("RealisticDeposits-*.jar"))
         assert len(previous_mods) == 1
         previous_mods[0].rename(root / "retained-previous-realisticdeposits.jar")
-        shutil.copy2(args.mod, root / "mods" / args.mod.name)
+        _shared_runtime_copy2(args.mod, root / "mods" / args.mod.name)
     for path in (source / "config").rglob("*"):
         if not path.is_file():
             continue

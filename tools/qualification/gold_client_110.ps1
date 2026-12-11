@@ -8,6 +8,15 @@ param(
     [Parameter(Mandatory = $true)] [string] $ProbeJar,
     [string] $LocalOreSpawnSha256
 )
+# Share immutable runtime dependencies; keep native copying for mutable data.
+$sharedRuntimeModule20261116 = 'D:/MinecraftMineralogy/.agents/powershell/SharedRuntime.psm1'
+if (Test-Path -LiteralPath $sharedRuntimeModule20261116 -PathType Leaf) {
+    Import-Module $sharedRuntimeModule20261116 -ErrorAction Stop
+} else {
+    Set-Alias -Name Copy-SharedRuntimeItem -Value Copy-Item -Scope Script
+}
+
+
 
 $ErrorActionPreference = 'Stop'
 
@@ -73,9 +82,9 @@ foreach ($required in @($versionJson, $clientJar, $forgeJar, $java, $orespawnJar
 }
 New-Item -ItemType Directory -Path (Join-Path $runDir 'mods') -Force | Out-Null
 New-Item -ItemType Directory -Path $nativeDir -Force | Out-Null
-Copy-Item -LiteralPath $orespawnJar -Destination (Join-Path $runDir 'mods')
-Copy-Item -LiteralPath $realisticDepositsJar -Destination (Join-Path $runDir 'mods')
-Copy-Item -LiteralPath $clientProbe -Destination (Join-Path $runDir 'mods')
+Copy-SharedRuntimeItem -LiteralPath $orespawnJar -Destination (Join-Path $runDir 'mods')
+Copy-SharedRuntimeItem -LiteralPath $realisticDepositsJar -Destination (Join-Path $runDir 'mods')
+Copy-SharedRuntimeItem -LiteralPath $clientProbe -Destination (Join-Path $runDir 'mods')
 $expectedOreSpawn = '05DB7CBFAADC815D6A713DACDFB9F0647BCED49CCFC357FB2FF010E95BD1379F'
 if ($LocalOreSpawnSha256) {
     if ($LocalOreSpawnSha256 -cnotmatch '^[0-9A-Fa-f]{64}$') { throw 'Supply the complete candidate SHA-256' }
@@ -100,7 +109,7 @@ if ((Get-FileHash -LiteralPath $clientJar -Algorithm SHA1).Hash -ne $version.dow
 # The server-side copy has a manifest pointing to an adjacent Minecraft server
 # jar. Stage Forge alone so those classes cannot enter this client launch.
 $stagedForge = Join-Path $runDir 'forge-client.jar'
-Copy-Item -LiteralPath $forgeJar -Destination $stagedForge
+Copy-SharedRuntimeItem -LiteralPath $forgeJar -Destination $stagedForge
 $forgeJar = $stagedForge
 $classpath = New-Object System.Collections.Generic.List[string]
 $seen = @{}

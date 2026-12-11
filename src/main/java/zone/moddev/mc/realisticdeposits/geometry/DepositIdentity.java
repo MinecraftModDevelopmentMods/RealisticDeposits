@@ -11,9 +11,18 @@ public final class DepositIdentity {
 	private final int regionZ;
 	private final long salt;
 	private final long seed;
+	private final int candidateIndex;
 
 	public DepositIdentity(long worldSeed, String dimension, String definition,
 			int regionX, int regionZ, long salt) {
+		this(worldSeed,dimension,definition,regionX,regionZ,salt,0);
+	}
+
+	/** Additional copper sites retain separate identities without changing existing deposits. */
+	public DepositIdentity(long worldSeed, String dimension, String definition,
+			int regionX, int regionZ, long salt, int candidateIndex) {
+		if(candidateIndex<0)throw new IllegalArgumentException("Negative candidate index");
+		this.candidateIndex=candidateIndex;
 		this.worldSeed = worldSeed;
 		this.dimension = Objects.requireNonNull(dimension, "dimension");
 		this.definition = Objects.requireNonNull(definition, "definition");
@@ -24,7 +33,8 @@ public final class DepositIdentity {
 		mixed = StableHash.combine(mixed, StableHash.string(definition));
 		mixed = StableHash.combine(mixed, regionX);
 		mixed = StableHash.combine(mixed, regionZ);
-		seed = StableHash.combine(mixed, salt);
+		long original = StableHash.combine(mixed, salt);
+		seed = candidateIndex == 0 ? original : StableHash.combine(original,candidateIndex);
 	}
 
 	public long worldSeed() { return worldSeed; }
@@ -34,9 +44,11 @@ public final class DepositIdentity {
 	public int regionZ() { return regionZ; }
 	public long salt() { return salt; }
 	public long seed() { return seed; }
+	public int candidateIndex() { return candidateIndex; }
 
 	@Override
 	public String toString() {
-		return definition + "@" + dimension + "/" + regionX + "," + regionZ;
+		return definition + "@" + dimension + "/" + regionX + "," + regionZ
+				+ (candidateIndex==0 ? "" : "/site"+candidateIndex);
 	}
 }

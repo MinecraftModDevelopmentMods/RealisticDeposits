@@ -106,6 +106,7 @@ public final class DiamondPattern {
 		private int observedEpoch = -1;
 		private long observedSeed;
 		private DepositDefinition source;
+		private FormationRockPlacement.Material kimberlite;
 
 		Renderer(Captured captured) {
 			this.captured = captured;
@@ -127,6 +128,8 @@ public final class DiamondPattern {
 				observedEpoch = epoch;
 				observedSeed = context.worldSeed();
 				source = definition.isDiamondPlacer() ? activeSource(server, captured.source) : captured.source;
+				kimberlite = definition.isDiamondPipe()
+						? FormationRockPlacement.marker(world, FormationRockPlacement.KIMBERLITE) : null;
 			}
 			if (source == null || !source.enabled()) return false;
 
@@ -186,6 +189,8 @@ public final class DiamondPattern {
 			int size = source.regionSpacingChunks() * 16;
 			int count = 0;
 			boolean physical = CoalGeology.active().physicalStrata;
+			boolean fill = physical && kimberlite != null && context.geologySampler().isPresent();
+			FormationRockPlacement.Slice rock = null;
 			GeologyColumn[] columns = new GeologyColumn[256];
 			BlockPos.MutableBlockPos position = new BlockPos.MutableBlockPos();
 
@@ -209,17 +214,27 @@ public final class DiamondPattern {
 								int index = (x & 15) + (z & 15) * 16;
 								int top = Math.min(pipe.topY(), chunk.getHeightValue(x & 15, z & 15) - 4);
 								for (int y = pipe.bottomY(); y <= top; y++) {
-									if (!pipe.isOreAt(x, y, z) || !context.inside(x, y, z)
+									DiamondDistrict.Pipe.Material material = fill ? pipe.materialAt(x, y, z)
+											: pipe.isOreAt(x, y, z) ? DiamondDistrict.Pipe.Material.ORE
+											: DiamondDistrict.Pipe.Material.COUNTRY_ROCK;
+									if (material == DiamondDistrict.Pipe.Material.COUNTRY_ROCK || !context.inside(x, y, z)
 											|| CoalStructureProtection.contains(structures, x, y, z)) continue;
 									IBlockState state = chunk.getBlockState(position.setPos(x, y, z));
 									if (!naturalRock(source, state, physical, columns, index, context, x, y, z, top)) continue;
-									if (context.tryPlace(x, y, z, pipe.seed())) count++;
+									if (material == DiamondDistrict.Pipe.Material.ORE) {
+										if (context.tryPlace(x, y, z, pipe.seed())) count++;
+									} else if (kimberlite.hosts.contains(state)) {
+										if (rock == null) rock = new FormationRockPlacement.Slice(kimberlite.block);
+										rock.add(x, y, z, state, 4);
+									}
 								}
 							}
 						}
 					}
 				}
 			}
+			FormationRockPlacement.offer(world,
+					zone.moddev.mc.realisticdeposits.geometry.MinePoint.chunkKey(context.chunkX(), context.chunkZ()), rock);
 			return count;
 		}
 

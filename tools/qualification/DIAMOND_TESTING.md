@@ -1,12 +1,11 @@
 # Diamond visual checks
 
-These steps use a separate test profile. They do not prepare a release or open
-your usual development saves.
+Use the normal client with a fresh disposable world. These checks do not
+prepare a release or modify an existing world.
 
-1. Run `prepareDiamondDepositsManual` in Gradle, then refresh the project in
-   Eclipse.
-2. Start `runDiamondDepositsClient.launch`. Its saves and configuration live
-   under `run-diamond-deposits`.
+1. Refresh the existing Gradle project in Eclipse.
+2. Start `runClient`. Its saves and configuration live under `run`; no separate
+   diamond preparation task or launcher is needed.
 3. Create a Creative world with seed `3346071746553592696`, normal terrain and
    commands enabled. Keep OreSpawn's default geology and both diamond rules on.
 4. Use `/realisticdeposits preview 32 45 realisticdeposits:overworld_diamond_pipes`
@@ -41,9 +40,8 @@ world which already captured those rules keeps its saved OreSpawn settings.
 
 ## Surface access to a pipe
 
-Use `prepareUndergroundMinesManual`, refresh Eclipse and start
-`runUndergroundMinesClient.launch`. This uses fresh settings under
-`run-underground-mines` rather than changing an older profile's opt-outs.
+Use the same `runClient` launcher. The old underground-mine profile is retired;
+its existing saves and configuration have not been moved or changed.
 Create another normal Creative world with the seed above. Workings are enabled
 for every iron formation, coalfield and diamond pipe where safe; rivers are
 left alone.

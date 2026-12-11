@@ -1,4 +1,15 @@
 """Check abandoned workings on disposable, exact packaged Forge 1.10.2 servers."""
+# Share immutable runtime dependencies; retain independent worlds/configuration.
+from pathlib import Path as _shared_runtime_Path
+import sys as _shared_runtime_sys
+_shared_runtime_root = next((p for p in _shared_runtime_Path(__file__).resolve().parents
+    if (p / '.agents/python/shared_runtime.py').is_file()), None)
+if _shared_runtime_root is None:
+    from shutil import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+else:
+    _shared_runtime_sys.path.insert(0, str(_shared_runtime_root / '.agents/python'))
+    from shared_runtime import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+
 
 import argparse
 import json
@@ -36,7 +47,7 @@ def run(java, root, phase, properties=None):
     assert (root / f"mine-{phase}-pass.properties").is_file(), "Missing packaged probe receipt"
     fml = root / "logs/fml-server-latest.log"
     if fml.is_file():
-        shutil.copy2(fml, root / f"{phase}.fml.log")
+        _shared_runtime_copy2(fml, root / f"{phase}.fml.log")
     print(f"PASS {root.name}/{phase}", flush=True)
 
 
@@ -57,20 +68,20 @@ def main():
     sealed = output / "inputs"
     sealed.mkdir()
     for source in (args.mod, args.orespawn, args.probe):
-        shutil.copy2(source, sealed / source.name)
+        _shared_runtime_copy2(source, sealed / source.name)
     write_json(output / "artifacts.json", {path.name: digest(path) for path in sealed.iterdir()})
 
     results = []
     for index, case in enumerate(args.cases):
         root = output / case
         root.mkdir()
-        shutil.copytree(args.runtime / "libraries", root / "libraries")
+        _shared_runtime_copytree(args.runtime / "libraries", root / "libraries")
         for name in (FORGE_JAR, "minecraft_server.1.10.2.jar", "eula.txt"):
-            shutil.copy2(args.runtime / name, root / name)
+            _shared_runtime_copy2(args.runtime / name, root / name)
         mods = root / "mods"
         mods.mkdir()
         for artifact in sealed.iterdir():
-            shutil.copy2(artifact, mods / artifact.name)
+            _shared_runtime_copy2(artifact, mods / artifact.name)
         layers = "minecraft:bedrock,127*minecraft:stone,minecraft:grass"
         if case == "wet":
             layers = "minecraft:bedrock,127*minecraft:stone,20*minecraft:water"

@@ -100,8 +100,9 @@ public final class DepositDefinition {
 		if (minimumY < 0 || maximumY > 255 || minimumY > maximumY) {
 			throw new IllegalArgumentException("Invalid deposit height range for " + id);
 		}
-		if (regionSpacingChunks < 8 || regionSpacingChunks > 1024) {
-			throw new IllegalArgumentException("Region spacing must be within 8..1024 chunks: " + id);
+		int minimumSpacing = seam instanceof CopperSettings ? 4 : 8;
+		if (regionSpacingChunks < minimumSpacing || regionSpacingChunks > 1024) {
+			throw new IllegalArgumentException("Region spacing must be within " + minimumSpacing + "..1024 chunks: " + id);
 		}
 		if (!Double.isFinite(selectionChance) || selectionChance <= 0.0D || selectionChance > 1.0D) {
 			throw new IllegalArgumentException("Selection chance must be within (0,1]: " + id);
@@ -113,6 +114,11 @@ public final class DepositDefinition {
 		this.salt = salt;
 		this.shape = Objects.requireNonNull(seam, "shape");
 		this.abandonedMine = Objects.requireNonNull(abandonedMine, "abandonedMine");
+		if (isCopper() && (!"basemetals:copper_ore".equals(this.resource)
+				|| !this.dimensions.equals(Collections.singleton("minecraft:overworld"))
+				|| alignment != AlignmentMode.GEOME_ALIGNED)) {
+			throw new IllegalArgumentException("Copper shapes require geome-aligned Overworld Base Metals copper: " + id);
+		}
 		if (isEmerald() && (!"minecraft:emerald_ore".equals(this.resource)
 				|| !this.dimensions.equals(java.util.Collections.singleton("minecraft:overworld"))
 				|| alignment != AlignmentMode.GEOME_ALIGNED)) {
@@ -190,6 +196,8 @@ public final class DepositDefinition {
 	public boolean isLapis() { return shape instanceof LapisLensSettings; }
 	public LapisLensSettings lapis() { return (LapisLensSettings) shape; }
 	public boolean isEmerald() { return shape instanceof EmeraldPocketSettings; }
+	public boolean isCopper() { return shape instanceof CopperSettings; }
+	public CopperSettings copper() { return (CopperSettings) shape; }
 	public EmeraldPocketSettings emerald() { return (EmeraldPocketSettings) shape; }
 	public GoldLodeSettings lode() { return (GoldLodeSettings) shape; }
 	public GoldPlacerSettings goldPlacer() { return (GoldPlacerSettings) shape; }
@@ -215,7 +223,8 @@ public final class DepositDefinition {
 				+ (isDiamond() ? "|diamond:" + toJson() : "")
 				+ (isGold() ? "|gold:" + toJson() : "")
 				+ (isLapis() ? "|lapis:" + toJson() : "")
-				+ (isEmerald() ? "|emerald:" + toJson() : "");
+				+ (isEmerald() ? "|emerald:" + toJson() : "")
+				+ (isCopper() ? "|copper:" + toJson() : "");
 	}
 
 	/** Deterministic schema-1 representation embedded in OreSpawn pattern settings. */

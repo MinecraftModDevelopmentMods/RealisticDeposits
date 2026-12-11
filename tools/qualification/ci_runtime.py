@@ -1,4 +1,15 @@
 """Run local-only packaged qualification with an official Forge server."""
+# Share immutable runtime dependencies; retain independent worlds/configuration.
+from pathlib import Path as _shared_runtime_Path
+import sys as _shared_runtime_sys
+_shared_runtime_root = next((p for p in _shared_runtime_Path(__file__).resolve().parents
+    if (p / '.agents/python/shared_runtime.py').is_file()), None)
+if _shared_runtime_root is None:
+    from shutil import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+else:
+    _shared_runtime_sys.path.insert(0, str(_shared_runtime_root / '.agents/python'))
+    from shared_runtime import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+
 
 import argparse
 import hashlib
@@ -105,12 +116,12 @@ def main():
     candidate = output / "candidate"
     candidate.mkdir()
     mod = candidate / f"RealisticDeposits-{properties['mod_version']}.jar"
-    shutil.copy2(args.mod or ROOT / "build/libs" / mod.name, mod)
+    _shared_runtime_copy2(args.mod or ROOT / "build/libs" / mod.name, mod)
     plan = suite_plan()
     selected = args.only or list(plan)
     assert len(set(selected)) == len(selected), "Do not replay a suite in the same evidence directory"
     for name in {plan[suite]["probe"] for suite in selected}:
-        shutil.copy2(args.probe_directory / name, candidate / name)
+        _shared_runtime_copy2(args.probe_directory / name, candidate / name)
 
     runtime = args.runtime.resolve() if args.runtime else output / "runtime"
     if not args.runtime:
@@ -130,7 +141,7 @@ def main():
     orespawn = output / f"OreSpawn-{properties['orespawn_version']}.jar"
     file_id = properties["orespawn_curse_file_id"]
     if args.orespawn:
-        shutil.copy2(args.orespawn, orespawn)
+        _shared_runtime_copy2(args.orespawn, orespawn)
     else:
         download(f"https://cursemaven.com/curse/maven/mmd-orespawn-245586/{file_id}/"
                  f"mmd-orespawn-245586-{file_id}.jar", orespawn, properties["orespawn_sha256"])

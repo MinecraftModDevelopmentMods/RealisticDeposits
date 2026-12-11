@@ -1,4 +1,15 @@
 """Check coal beds on disposable Forge servers with the checksum-verified OreSpawn jar."""
+# Share immutable runtime dependencies; retain independent worlds/configuration.
+from pathlib import Path as _shared_runtime_Path
+import sys as _shared_runtime_sys
+_shared_runtime_root = next((p for p in _shared_runtime_Path(__file__).resolve().parents
+    if (p / '.agents/python/shared_runtime.py').is_file()), None)
+if _shared_runtime_root is None:
+    from shutil import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+else:
+    _shared_runtime_sys.path.insert(0, str(_shared_runtime_root / '.agents/python'))
+    from shared_runtime import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+
 
 import argparse
 import copy
@@ -35,23 +46,23 @@ def run(java, root, phase, case):
                   and "FML appears to be missing any signature data" not in line]
     assert not unexpected and not list((root / "crash-reports").glob("*")), unexpected
     if (root / "logs/fml-server-latest.log").is_file():
-        shutil.copy2(root / "logs/fml-server-latest.log", root / f"{phase}.fml.log")
+        _shared_runtime_copy2(root / "logs/fml-server-latest.log", root / f"{phase}.fml.log")
     print(f"PASS {root.name}/{phase}", flush=True)
     return json.loads((root / f"coal-{phase}.json").read_text(encoding="utf-8"))
 
 
 def prepare(args, root, mineralogy=False, normal=False):
     root.mkdir()
-    shutil.copytree(args.runtime / "libraries", root / "libraries")
+    _shared_runtime_copytree(args.runtime / "libraries", root / "libraries")
     for name in (FORGE_JAR, "minecraft_server.1.10.2.jar", "eula.txt"):
-        shutil.copy2(args.runtime / name, root / name)
+        _shared_runtime_copy2(args.runtime / name, root / name)
     mods = root / "mods"
     mods.mkdir()
     for source in (args.mod, args.orespawn, args.probe):
-        shutil.copy2(source, mods / source.name)
+        _shared_runtime_copy2(source, mods / source.name)
     if mineralogy:
         assert args.mineralogy, "Supply the exact compatible Mineralogy jar"
-        shutil.copy2(args.mineralogy, mods / args.mineralogy.name)
+        _shared_runtime_copy2(args.mineralogy, mods / args.mineralogy.name)
     settings = (
         "level-name=coal-test-world\nlevel-seed=3346071746553592696\n"
         f"level-type={'DEFAULT' if normal else 'FLAT'}\n"
@@ -89,7 +100,7 @@ def main():
     inputs.mkdir()
     for source in (args.mod, args.orespawn, args.probe, args.mineralogy):
         if source:
-            shutil.copy2(source, inputs / source.name)
+            _shared_runtime_copy2(source, inputs / source.name)
     write_json(args.output / "artifacts.json", {path.name: digest(path) for path in inputs.iterdir()})
     # Every server uses the immutable copies, even if a later build refreshes build/libs.
     for name in ("mod", "orespawn", "probe", "mineralogy"):

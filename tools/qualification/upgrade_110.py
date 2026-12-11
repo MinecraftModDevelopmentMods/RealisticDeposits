@@ -1,4 +1,15 @@
 """Check an OreSpawn update on disposable copies of the 4.1.2 matrix."""
+# Share immutable runtime dependencies; retain independent worlds/configuration.
+from pathlib import Path as _shared_runtime_Path
+import sys as _shared_runtime_sys
+_shared_runtime_root = next((p for p in _shared_runtime_Path(__file__).resolve().parents
+    if (p / '.agents/python/shared_runtime.py').is_file()), None)
+if _shared_runtime_root is None:
+    from shutil import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+else:
+    _shared_runtime_sys.path.insert(0, str(_shared_runtime_root / '.agents/python'))
+    from shared_runtime import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+
 
 import argparse
 import json
@@ -24,20 +35,20 @@ def scenario(args, origin, policy, index, custom=False):
     source = args.source_matrix / name
     source_hash = world_fingerprint(source)
     root = args.output / (name + ("-explicit-custom" if custom else ""))
-    shutil.copytree(source, root)
+    _shared_runtime_copytree(source, root)
 
     public = root / "mods/OreSpawn-4.1.2.110021-cursemaven.jar"
     checked_orespawn_sha256(public, "4D4975421FEEBF17505056306D06B0344D7A4553B6275885D7C5C5065B0348A6")
     public.rename(root / "retained-public-orespawn.jar")
-    shutil.copy2(args.orespawn, root / "mods" / args.orespawn.name)
+    _shared_runtime_copy2(args.orespawn, root / "mods" / args.orespawn.name)
     old_probe = root / "mods/policy-probe.jar"
-    shutil.copy2(args.probe, old_probe)
+    _shared_runtime_copy2(args.probe, old_probe)
 
     if args.mod:
         old_mods = list((root / "mods").glob("RealisticDeposits-*.jar"))
         assert len(old_mods) == 1, "The source fixture has an ambiguous mod version"
         old_mods[0].rename(root / "retained-public-realisticdeposits.jar")
-        shutil.copy2(args.mod, root / "mods" / args.mod.name)
+        _shared_runtime_copy2(args.mod, root / "mods" / args.mod.name)
 
     settings = root / "server.properties"
     lines = settings.read_text(encoding="utf-8").splitlines()

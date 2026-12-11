@@ -1,4 +1,15 @@
 """Measure diamond geometry and native river sediments without loading survey chunks."""
+# Share immutable runtime dependencies; retain independent worlds/configuration.
+from pathlib import Path as _shared_runtime_Path
+import sys as _shared_runtime_sys
+_shared_runtime_root = next((p for p in _shared_runtime_Path(__file__).resolve().parents
+    if (p / '.agents/python/shared_runtime.py').is_file()), None)
+if _shared_runtime_root is None:
+    from shutil import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+else:
+    _shared_runtime_sys.path.insert(0, str(_shared_runtime_root / '.agents/python'))
+    from shared_runtime import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+
 
 import argparse
 import json
@@ -33,7 +44,7 @@ def main():
     for name in ("mod", "orespawn", "probe"):
         path = getattr(args, name)
         target = inputs / path.name
-        shutil.copy2(path, target)
+        _shared_runtime_copy2(path, target)
         setattr(args, name, target)
     write_json(args.output / "artifacts.json", {p.name: digest(p) for p in inputs.iterdir()})
     results = []

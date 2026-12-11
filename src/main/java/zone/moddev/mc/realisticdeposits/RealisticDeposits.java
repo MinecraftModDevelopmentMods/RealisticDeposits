@@ -1,6 +1,7 @@
 package zone.moddev.mc.realisticdeposits;
 
 import zone.moddev.mc.realisticdeposits.command.RealisticDepositsCommand;
+import zone.moddev.mc.realisticdeposits.command.MineLocateCommand;
 import zone.moddev.mc.realisticdeposits.config.RealisticDepositsRuntime;
 import zone.moddev.mc.realisticdeposits.generation.StratiformSeamPattern;
 import zone.moddev.mc.realisticdeposits.generation.CoalMeasuresPattern;
@@ -35,12 +36,16 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
  */
 @Mod(modid = RealisticDeposits.MOD_ID, name = RealisticDeposits.NAME,
 		version = RealisticDeposits.VERSION, acceptedMinecraftVersions = "[1.10.2]",
-		dependencies = "required-after:orespawn@[4.1.6.110021,5.0.0)",
+        dependencies = "required-after:orespawn@[4.1.8.110021,5.0.0)",
 		guiFactory = "zone.moddev.mc.realisticdeposits.client.RealisticDepositsGuiFactory")
 public final class RealisticDeposits {
 	public static final String MOD_ID = "realisticdeposits";
 	public static final String NAME = "Realistic Deposits";
-	public static final String VERSION = "0.7.0.110021";
+	public static final String VERSION = "0.10.0.110021";
+	private static final OrePatternType COPPER_STOCKWORK = zone.moddev.mc.realisticdeposits.generation.CopperPattern.type()
+			.setRegistryName(OreSpawnIntegration.COPPER_STOCKWORK_ID);
+	private static final OrePatternType COPPER_STRATABOUND = zone.moddev.mc.realisticdeposits.generation.CopperPattern.type()
+			.setRegistryName(OreSpawnIntegration.COPPER_STRATABOUND_ID);
 	private static final OrePatternType STRATIFORM_SEAM = StratiformSeamPattern.type()
 			.setRegistryName(OreSpawnIntegration.PATTERN_ID);
 	private static final OrePatternType COAL_MEASURES = CoalMeasuresPattern.type()
@@ -65,6 +70,7 @@ public final class RealisticDeposits {
 	public RealisticDeposits() {
 		MinecraftForge.EVENT_BUS.register(this);
 		MinecraftForge.EVENT_BUS.register(MineWorkingsGenerator.INSTANCE);
+		MinecraftForge.EVENT_BUS.register(MineLocateCommand.INSTANCE);
 	}
 
 	@SubscribeEvent
@@ -77,6 +83,8 @@ public final class RealisticDeposits {
 		event.getRegistry().register(GOLD_PLACER);
 		event.getRegistry().register(LAPIS_LENS);
 		event.getRegistry().register(EMERALD_POCKETS);
+		event.getRegistry().register(COPPER_STOCKWORK);
+		event.getRegistry().register(COPPER_STRATABOUND);
 	}
 
 	@Mod.EventHandler
@@ -97,15 +105,22 @@ public final class RealisticDeposits {
 
 	@Mod.EventHandler
 	public void serverAboutToStart(FMLServerAboutToStartEvent event) {
+		MineLocateCommand.clear();
 		CoalMeasuresPattern.newServerSession();
 		DiamondPattern.newServerSession();
 		GoldPattern.newServerSession();
 		LapisPattern.newServerSession();
 		EmeraldPattern.newServerSession();
+		zone.moddev.mc.realisticdeposits.generation.CopperPattern.newServerSession();
 	}
 
 	@Mod.EventHandler
 	public void serverStarting(FMLServerStartingEvent event) {
 		event.registerServerCommand(new RealisticDepositsCommand());
+	}
+
+	@Mod.EventHandler
+	public void serverStopped(net.minecraftforge.fml.common.event.FMLServerStoppedEvent event) {
+		MineLocateCommand.clear();
 	}
 }

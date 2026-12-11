@@ -1,4 +1,15 @@
 """Read a Lapis mine on matched disposable 0.5 and current-candidate world copies."""
+# Share immutable runtime dependencies; retain independent worlds/configuration.
+from pathlib import Path as _shared_runtime_Path
+import sys as _shared_runtime_sys
+_shared_runtime_root = next((p for p in _shared_runtime_Path(__file__).resolve().parents
+    if (p / '.agents/python/shared_runtime.py').is_file()), None)
+if _shared_runtime_root is None:
+    from shutil import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+else:
+    _shared_runtime_sys.path.insert(0, str(_shared_runtime_root / '.agents/python'))
+    from shared_runtime import copy2 as _shared_runtime_copy2, copyfile as _shared_runtime_copyfile, copytree as _shared_runtime_copytree
+
 
 import argparse
 import json
@@ -48,10 +59,10 @@ def main():
         root = args.output / name
         root.mkdir()
         for directory in ("config", "libraries", "mods", WORLD):
-            shutil.copytree(args.source / directory, root / directory)
+            _shared_runtime_copytree(args.source / directory, root / directory)
         for file in (FORGE_JAR, "minecraft_server.1.10.2.jar", "eula.txt", "lapis-target.properties",
                      "ops.json", "whitelist.json", "banned-ips.json", "banned-players.json"):
-            shutil.copy2(args.source / file, root / file)
+            _shared_runtime_copy2(args.source / file, root / file)
         settings = (args.source / "server.properties").read_text()
         (root / "server.properties").write_text("\n".join(
             f"server-port={args.base_port + index}" if line.startswith("server-port=") else line
@@ -59,8 +70,8 @@ def main():
         if index:
             (root / "mods" / OLD).rename(root / "retained-old-mod.jar")
             (root / "mods" / OLD_ENGINE).rename(root / "retained-old-orespawn.jar")
-            shutil.copy2(args.mod, root / "mods" / args.mod.name)
-            shutil.copy2(args.orespawn, root / "mods" / args.orespawn.name)
+            _shared_runtime_copy2(args.mod, root / "mods" / args.mod.name)
+            _shared_runtime_copy2(args.orespawn, root / "mods" / args.orespawn.name)
         run(args.java, root, "stable", {"rd.mines.lapis": "true", "rd.mines.scenario": "normal-structures"})
         after = json.loads((root / PROFILE).read_text())
         if index:

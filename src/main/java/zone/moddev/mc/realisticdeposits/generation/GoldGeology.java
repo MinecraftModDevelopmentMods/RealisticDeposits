@@ -24,7 +24,8 @@ final class GoldGeology {
 	private static final Set<String> ROCKS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
 			"mineralogy:slate", "mineralogy:phyllite", "mineralogy:schist", "mineralogy:amphibolite",
 			"mineralogy:gneiss", "mineralogy:hornfels", "mineralogy:shale", "mineralogy:siltstone",
-			"mineralogy:chert", "minecraft:sandstone")));
+			"mineralogy:chert", "minecraft:sandstone", "mineralogy:vein_quartz",
+			"mineralogy:greisen", "mineralogy:skarn", "mineralogy:serpentinite")));
 
 	private GoldGeology() { }
 
@@ -45,6 +46,14 @@ final class GoldGeology {
 
 			ResourceLocation blockId = new ResourceLocation(id);
 			if (Block.REGISTRY.containsKey(blockId)) hosts.add(Block.REGISTRY.getObject(blockId).getStateFromMeta(metadata));
+		}
+		for (JsonObject material : NaturalFormationHosts.materials(json)) {
+			if (!material.has("block")) continue;
+			String id = material.get("block").getAsString();
+			int meta = material.has("metadata") ? material.get("metadata").getAsInt() : 0;
+			ResourceLocation key = new ResourceLocation(id);
+			if (permittedRock(id, meta) && Block.REGISTRY.containsKey(key))
+				hosts.add(Block.REGISTRY.getObject(key).getStateFromMeta(meta));
 		}
 		return hosts;
 	}

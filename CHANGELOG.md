@@ -1,5 +1,56 @@
 # Changelog
 
+## 0.10.0.110021
+
+- Add intrusion-related copper stockworks and sediment-hosted copper horizons
+  using Base Metals' existing copper ore. Base Metals remains optional.
+- Plan 200–600 ore blocks for small finds and 3,000–9,000 for large targets,
+  with a 20% large-candidate chance before geological and terrain fitting.
+- Keep 25% background copper through one shared hybrid policy, not a separate
+  reduction for each copper style. Disabling both definitions restores ordinary
+  copper generation.
+- Fit enabled natural rocks exactly when Mineralogy strata are active; do not
+  replace decorative blocks or fall back when the required hosts are absent.
+- Add copper-only stepped starter workings that avoid planned ore and can reach
+  multiple zones in a large find. New compact starters are checked and built
+  completely inside one fresh chunk; unsafe layouts are skipped as a whole.
+- Add read-only copper previews and `/realisticdeposits locate copper`.
+- Plan new Copper finds one chunk at a time. Stockwork ribbons and sedimentary
+  beds stop in unsuitable rock. Existing Copper worlds keep their saved
+  placement algorithm, including when exploring further.
+- Bound Copper-only starter searches and share read-only terrain predictions
+  without reducing ore budgets. Capture the new workings revision only in new
+  rules; retain earlier captured planners and saved layouts.
+- Require the public OreSpawn 4.1.8.110021 release for shared natural-terrain
+  prediction, with an exact file and checksum pin.
+- Capture copper geometry in new-world profiles. Leave older profiles, generated
+  chunks, previous deposit rules and saved mines unchanged.
+
+## 0.9.0.110021 (local candidate)
+
+- Add `/realisticdeposits locate [type|any] [radius]` for nearby recorded mine
+  entrances and separately labelled deposit predictions. Searches are bounded,
+  cancellable and read-only: no chunk generation, profile edits or changed ore
+  generation. Saved entrance coordinates do not promise an intact doorway.
+- Tune Mineralogy's new natural formations through Realistic Strata, including
+  alkaline complexes, granite contacts, serpentinite, barren pipes and quartz
+  veins, and parent- and climate-dependent weathering.
+- Recognise enabled natural formation hosts without treating building pieces
+  as ore hosts or relaxing marble-only lapis and schist-only emerald rules.
+- Keep ore budgets, source policies, existing profiles and saved mines unchanged.
+- Use OreSpawn 4.1.7's natural formation contract. This section describes the
+  earlier local candidate, not a separate published release.
+
+## 0.8.0.110021
+
+- Use Realistic Strata by default for fresh Overworlds with Mineralogy.
+  Players and packs can still keep the original strata or choose another template.
+- Let inland basins and occasional volcanic provinces form under vanilla biomes.
+  Favour limestone and chalk over salt on the open shelf.
+- Show vein quartz in selected gold fractures and kimberlite in diamond pipes
+  when Realistic Strata is selected and the updated Mineralogy rocks are installed.
+- Leave existing profiles, saved mines and ordinary ore rules alone.
+
 ## 0.7.0.110021
 
 - Keep more ordinary coal, iron and lapis between major finds in fresh worlds.
