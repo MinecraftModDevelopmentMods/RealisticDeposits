@@ -23,7 +23,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 
-ORESPAWN_SHA256 = "C25EE775F15A1749B60EF1DD8F23A35E9F46368148FACCAEFAE147E81C3B20B2"
+ORESPAWN_SHA256 = "09FADC5635633CA45B6C79E8EDB0B5857E72BA4A46CB34BBD802686CAC21B1D2"
 FORGE_JAR = "forge-1.10.2-12.18.3.2511-universal.jar"
 POLICIES = ("additive", "hybrid-default", "hybrid-15", "replacement")
 ORIGINS = ("native", "os1", "os3", "existing-override")
